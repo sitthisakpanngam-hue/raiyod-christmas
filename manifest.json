@@ -1,0 +1,26 @@
+{
+  "name": "ไร่หยด — ระบบน้ำหยดมันสำปะหลังอัจฉริยะ",
+  "short_name": "ไร่หยด",
+  "description": "ระบบออกแบบและควบคุมการให้น้ำหยดมันสำปะหลังอัจฉริยะ พร้อมไร่ 3D และโหมดง่ายสำหรับใช้งานในแปลง",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#a81c26",
+  "background_color": "#f8f3ec",
+  "lang": "th",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
