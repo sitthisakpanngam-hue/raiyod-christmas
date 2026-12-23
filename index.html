@@ -1145,6 +1145,59 @@ body.ar #xmasSnow{display:none!important}
   .xmas-lights i{animation:none!important}
   #xmasSnow{display:none!important}
 }
+/* Pipe Plan Sheet (data-dz="pipe") */
+.pp-cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+.pp-card{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:10px 8px;text-align:left;position:relative;display:flex;flex-direction:column;gap:3px;min-height:94px;color:var(--ink);transition:border-color .15s,background .15s,box-shadow .15s;touch-action:manipulation}
+.pp-card:active{transform:scale(.985)}
+.pp-card.on{border-color:var(--water);background:var(--water-2);box-shadow:0 3px 12px rgba(29,111,209,.16)}
+.pp-card .pp-rec{position:absolute;top:-9px;right:6px;background:#ffd23f;color:#3a2c00;font:700 10px 'Prompt',sans-serif;padding:1px 7px;border-radius:99px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.pp-card .pp-h{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.pp-card .pp-t{font:700 13.5px 'Prompt',sans-serif;line-height:1.25}
+.pp-card .pp-m{font-size:11.5px;color:var(--ink2);line-height:1.38}
+.pp-card .pp-m b{color:var(--ink);font-weight:600}
+.pp-b{display:inline-flex;align-items:center;gap:3px;font:600 10.5px 'Prompt',sans-serif;padding:2px 7px;border-radius:99px;white-space:nowrap}
+.pp-b.ok{background:var(--leaf-2);color:var(--leaf)}
+.pp-b.warn{background:var(--warn-2);color:var(--warn)}
+.pp-b.bad{background:var(--bad-2);color:var(--bad)}
+.pp-bp{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px;margin-top:8px}
+.pp-bp canvas{display:block;width:100%;height:auto;border-radius:10px;cursor:pointer;touch-action:manipulation;border:1px solid var(--line)}
+.pp-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.pp-tog{border:1px solid var(--line);background:var(--paper);border-radius:99px;padding:5px 11px;font:600 12px 'Prompt',sans-serif;color:var(--ink2);min-height:32px;touch-action:manipulation}
+.pp-tog.on{background:var(--water);border-color:var(--water);color:#fff}
+.pp-hint{margin-left:auto;font-size:11.5px;color:var(--muted)}
+.pp-tip{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--paper);border:1.5px solid var(--water);font-size:12.5px;line-height:1.5;display:none}
+.pp-tip.on{display:block}
+.pp-tip-h{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.pp-tip-h b{font:700 13.5px 'Prompt',sans-serif}
+.pp-tip-x{margin-left:auto;border:0;background:transparent;color:var(--muted);font-size:16px;line-height:1;padding:2px 6px}
+.pp-tip-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0}
+.pp-tip-g>div{background:var(--card);border-radius:8px;padding:5px 7px;border:1px solid var(--line)}
+.pp-tip-g small{display:block;font-size:10.5px;color:var(--muted)}
+.pp-tip-g b{font:600 13px 'IBM Plex Mono',monospace}
+.pp-leg{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;padding:8px 10px;background:var(--paper);border-radius:12px;font-size:11.5px;color:var(--ink2);align-items:center}
+.pp-leg span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.pp-sw{display:inline-block;flex:none}
+.pp-sw.main{width:16px;height:4px;border-radius:2px;background:#144a96}
+.pp-sw.sub{width:16px;height:3px;border-radius:2px;background:#1f7ae0}
+.pp-sw.vlv{width:9px;height:9px;border-radius:50%;background:#c92631}
+.pp-sw.fls{width:8px;height:8px;border-radius:2px;background:#0f766e}
+.pp-sw.air{width:8px;height:8px;background:#d97706;transform:rotate(45deg)}
+.pp-sw.pmp{width:10px;height:10px;border-radius:50%;background:#146b3a;border:1.5px solid #144a96}
+.pp-tbl{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:6px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.pp-tbl .dztbl{margin-top:0}
+.pp-tbl .dztbl th,.pp-tbl .dztbl td{padding:7px 6px}
+.pp-tbl .dztbl tr:last-child td{border-bottom:0}
+.pp-tbl .dztbl tr.pp-zrow{cursor:pointer;transition:background .12s}
+.pp-tbl .dztbl tr.pp-zrow:active{background:var(--paper)}
+.pp-tbl .dztbl tr.pp-zrow.on{background:var(--water-2)}
+.pp-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.pp-acts .btn{justify-content:center;min-height:44px;font-weight:600;font-size:13.5px}
+@media (max-width:390px){
+  .pp-cmp{gap:5px}
+  .pp-card{padding:8px 6px}
+  .pp-card .pp-t{font-size:12.5px}
+  .pp-card .pp-m{font-size:11px}
+}
 </style>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <style>/* required styles */
@@ -1859,6 +1912,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4.5h11l3 3v12H5z"/><path d="M8 4.5v5h7v-5M8 19.5v-5h8v5"/></symbol>
   <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3.5v5M15 3.5v5M6.5 8.5h11v3a5.5 5.5 0 0 1-11 0zM12 17v3.5"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M8.5 6.5h12M8.5 12h12M8.5 17.5h12M4 6.5h.01M4 12h.01M4 17.5h.01"/></symbol>
+  <symbol id="i-pipe" viewBox="0 0 24 24"><path d="M4 6h5v12M9 12h11M16 9v6M20 9v6M4 4v4M7 18h4"/></symbol>
 </svg>
 <div id="splash"><div class="spl">
   <svg viewBox="-6 -14 110 112" class="splogo"><rect width="96" height="96" rx="28" fill="url(#gBrand)" stroke="#f6d57a" stroke-width="2.5"/><path d="M48 20c11 13.5 17.5 23 17.5 32.3a17.5 17.5 0 0 1-35 0C30.5 43 37 33.5 48 20z" fill="url(#gDrop)"/><path d="M48 72V54m0 0c0-6 4-9.5 10-9.5 0 6-4 9.5-10 9.5zm0 4c0-5-3.4-8-8.5-8 0 5 3.4 8 8.5 8z" stroke="#146b3a" stroke-width="2.6" fill="#239356" stroke-linejoin="round"/><g transform="translate(4,-4) rotate(-14 48 16)"><path d="M18 16 C28 -8, 66 -12, 84 10 C70 6, 56 8, 52 16 Z" fill="url(#gSanta)"/><rect x="13" y="12" width="46" height="12" rx="6" fill="#fffdf9" stroke="#e9dfd2" stroke-width="1"/><circle cx="85" cy="11" r="7" fill="#fffdf9" stroke="#e9dfd2" stroke-width="1"/></g><path d="M17 75l2 4 4 2-4 2-2 4-2-4-4-2 4-2zM79 34l1.5 3 3 1.5-3 1.5-1.5 3-1.5-3-3-1.5 3-1.5z" fill="#ffe184"/></svg>
@@ -2542,7 +2596,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { computePipeRouting, analyzePipeHydraulics, comparePipeTopologies, buildPipeBOM } from './pipe-plan.js';
+import { PE_TABLE, computePipeRouting, analyzePipeHydraulics, comparePipeTopologies, buildPipeBOM } from './pipe-plan.js';
 
 /* ================= helpers ================= */
 const $ = s => document.querySelector(s);
@@ -5786,7 +5840,7 @@ const WET = { sand: 0.30, lsand: 0.45, loam: 0.60, clay: 0.80 };          // wet
 const INFIL = { sand: 25, lsand: 18, loam: 10, clay: 5 };                // basic infiltration (mm/h), rule of thumb
 const PEAK_ET = 6;                                                       // peak crop water use (mm/day) in the hot dry season
 const EMS = [0.15, 0.2, 0.25, 0.3, 0.4, 0.5], QS = [1.0, 1.5, 2.0, 2.5], ROWS = [0.8, 1.0, 1.2, 1.5], PLS = [0.5, 0.6, 0.8, 1.0], PUMPS = [5, 8, 10, 15, 20, 30];
-const DZ = { k: null, d: {} };
+const DZ = { k: null, d: {}, pp: { showDims: true, showSlope: true, showZones: true, selectedZone: null }, ppView: null };
 function wetW(soil, q) { return WET[soil] * Math.pow(q / 1.5, 0.3); }
 function recSpacing(st) {
   let row = st.soil === 'loam' || st.soil === 'clay' ? 1.2 : 1.0, why = [];
@@ -5818,51 +5872,112 @@ function dzStatus() {
   const sp = Math.abs(st.rowSp - rs.row) < 0.11 && Math.abs(st.plantSp - rs.plant) < 0.11 ? ['ok', '✓ เหมาะสม'] : ['info', 'ปรับได้'];
   const em = e.overlap < 1 ? ['warn', 'แถบเปียกไม่ต่อกัน'] : e.app > e.infil ? ['warn', 'น้ำอาจไหลบ่า'] : st.emSp > re.em + 0.051 ? ['info', 'ปรับได้'] : ['ok', '✓ เหมาะสม'];
   const zn = e.total <= 12 ? ['ok', `✓ ${f(e.total, 1)} ชม./วัน`] : e.total <= 20 ? ['warn', `${f(e.total, 1)} ชม./วัน`] : ['bad', 'ปั๊มเล็กไป'];
+  const ws = L && L.hyd ? L.hyd.worstStatus : null;
+  const pp = !ws ? ['info', '—'] : ws === 'ok' ? ['ok', '✓ แรงดันผ่าน'] : ws === 'warn' ? ['warn', 'ควรปรับท่อ'] : ['bad', 'แรงดันตกหรือเกิน'];
   const lv = (S.lvl || []).length >= 3 ? ['ok', `✓ วัดจริง ${S.lvl.length} จุด`] : L && L.elevOK ? ['info', 'ใช้ค่า DEM'] : ['warn', 'ยังไม่มี'];
   const rw = L && L.rowA && L.rowA.best ? (Math.abs(((L.rowAz - L.rowA.best.th + 90) % 180 + 180) % 180 - 90) < 6 ? ['ok', '✓ ดีที่สุด'] : ['info', 'ยังไม่ดีที่สุด']) : ['info', '—'];
-  return { e, sp, em, zn, lv, rw };
+  return { e, sp, em, zn, pp, lv, rw };
 }
 function renderDZ() {
   const el = $('#dzList'); if (!el) return;
   if (!L) { el.innerHTML = '<div class="small" style="padding:8px 0">วัดแปลงก่อน แล้วระบบจะออกแบบให้</div>'; $('#dzScore').textContent = '—'; return; }
   const st = S.set, Z = dzStatus(), e = Z.e;
-  const IC = { row: 'i-compass', space: 'i-ruler', emit: 'i-drop', zone: 'i-layers', lvl: 'i-top', bom: 'i-list' };
-  const row = (k, ico, bg, t, v, s2) => `<button class="dzrow" data-dz="${k}"><span class="ico${k === 'emit' ? ' w' : ''}"><svg class="ic"><use href="#${IC[k]}"/></svg></span><span class="tx"><b>${t}</b><span>${v}</span></span><span class="st ${s2[0]}">${s2[1]}</span><span class="chev">›</span></button>`;
+  const IC = { row: 'i-compass', space: 'i-ruler', emit: 'i-drop', zone: 'i-layers', pipe: 'i-pipe', lvl: 'i-top', bom: 'i-list' };
+  const row = (k, ico, bg, t, v, s2) => `<button class="dzrow" data-dz="${k}"><span class="ico${k === 'emit' || k === 'pipe' ? ' w' : ''}"><svg class="ic"><use href="#${IC[k]}"/></svg></span><span class="tx"><b>${t}</b><span>${v}</span></span><span class="st ${s2[0]}">${s2[1]}</span><span class="chev">›</span></button>`;
+  const sideThai = { left: 'ฝั่งซ้าย', center: 'กลางแปลง', right: 'ฝั่งขวา' }[(L.pipe && L.pipe.subSide) || st.subSide || 'left'] || 'ฝั่งซ้าย';
+  const pipeSub = L.hyd ? `ท่อรอง${sideThai} · เมน PE ${L.hyd.mainPE[0]} · รอง PE ${L.hyd.subPE[0]} · ${f(L.hyd.worstMinBar, 2)}–${f(L.hyd.worstMaxBar, 2)} บาร์` : `ท่อรอง${sideThai}`;
   el.innerHTML = row('row', '🧭', '#eaf1fb', 'แนวร่อง', `${rowName(L.rowAz)} · ${f(L.rowAz)}°`, Z.rw)
     + row('space', '↔️', '#eef4ec', 'ระยะร่อง × ระยะต้น', `${f(st.rowSp, 2)} × ${f(st.plantSp, 2)} ม. · ${f(e.plantsRai)} ต้น/ไร่`, Z.sp)
     + row('emit', '💧', '#e6f1fb', 'ระยะหัวหยด', `ทุก ${f(st.emSp * 100)} ซม. · ${f(st.emQ, 1)} ลิตร/ชม. · ${f(e.app, 1)} มม./ชม.`, Z.em)
     + row('zone', '🧩', '#f4eefb', 'การแบ่งโซน & ปั๊ม', `${L.zones.length} โซน · ปั๊ม ${f(st.pumpQ)} ลบ.ม./ชม.`, Z.zn)
+    + row('pipe', '📐', '#e6f1fb', 'ผังวางท่อน้ำหยด', pipeSub, Z.pp)
     + row('lvl', '📏', '#f6efe6', 'ระดับพื้น & ความลาด', L.elevOK ? `ต่างระดับ ${f(L.dz, 1)} ม. · ลาด ${f(L.slopeAll, 1)}%` : 'ยังไม่มีข้อมูลความสูง', Z.lv)
     + row('bom', '🧾', '#f1f3ef', 'รายการอุปกรณ์', `เทป ${f(L.tape)} ม. · ท่อ ${f(L.subLen + L.mainLen)} ม. · ${L.zones.length} วาล์ว`, ['info', 'ดูรายการ']);
-  const bad = [Z.sp, Z.em, Z.zn, Z.lv, Z.rw].filter(x => x[0] === 'warn' || x[0] === 'bad').length;
+  const bad = [Z.sp, Z.em, Z.zn, Z.pp, Z.lv, Z.rw].filter(x => x[0] === 'warn' || x[0] === 'bad').length;
   $('#dzScore').className = 'tag' + (bad ? '' : ' live'); $('#dzScore').textContent = bad ? `ควรดู ${bad} ข้อ` : 'พร้อมติดตั้ง';
 }
 $('#dzList').addEventListener('click', e => { const b = e.target.closest('[data-dz]'); if (b) dzOpen(b.dataset.dz); });
 function dzOpen(k) {
-  DZ.k = k; DZ.d = { rowSp: S.set.rowSp, plantSp: S.set.plantSp, emSp: S.set.emSp, emQ: S.set.emQ, pumpQ: S.set.pumpQ, mech: S.set.mech, canopy: S.set.canopy };
-  const T = { row: ['i-compass', 'แนวร่องปลูก'], space: ['i-ruler', 'ระยะร่อง × ระยะต้น'], emit: ['i-drop', 'ระยะหัวหยด & อัตราไหล'], zone: ['i-layers', 'การแบ่งโซน & ปั๊มน้ำ'], lvl: ['i-top', 'ระดับพื้น & ความลาด'], bom: ['i-list', 'รายการอุปกรณ์'] }[k];
+  DZ.k = k;
+  DZ.d = {
+    rowSp: S.set.rowSp, plantSp: S.set.plantSp, emSp: S.set.emSp, emQ: S.set.emQ, pumpQ: S.set.pumpQ,
+    mech: S.set.mech, canopy: S.set.canopy,
+    subSide: S.set.subSide || 'left', mainPE: S.set.mainPE ?? null, subPE: S.set.subPE ?? null
+  };
+  if (k === 'pipe') DZ.pp.selectedZone = null;
+  const T = { row: ['i-compass', 'แนวร่องปลูก'], space: ['i-ruler', 'ระยะร่อง × ระยะต้น'], emit: ['i-drop', 'ระยะหัวหยด & อัตราไหล'], zone: ['i-layers', 'การแบ่งโซน & ปั๊มน้ำ'], pipe: ['i-pipe', 'ผังวางท่อน้ำหยด'], lvl: ['i-top', 'ระดับพื้น & ความลาด'], bom: ['i-list', 'รายการอุปกรณ์'] }[k];
   $('#dzIco').innerHTML = `<svg class="ic"><use href="#${T[0]}"/></svg>`; $('#dzTitle').textContent = T[1];
   // reuse the existing cards for orientation and levels
   ['rowCard', 'lvlCard', 'terrBox'].forEach(id => { const c = $('#' + id); if (c && c.parentElement !== $('#dzHold')) { c.classList.add('insheet'); $('#dzHold').appendChild(c); } c.style.display = 'none'; });
   if (k === 'row') { $('#rowCard').style.display = ''; renderRowCard(); }
   if (k === 'lvl') { $('#lvlCard').style.display = ''; $('#terrBox').style.display = ''; $('#terrBox').open = true; renderLvl(); renderTerrain(); }
-  dzRender(); const sh = $('#dzSheet'); sh.style.display = 'block'; clearTimeout(DZ.ct); requestAnimationFrame(() => sh.classList.add('on')); sh.querySelector('.sheetbox').scrollTop = 0;
+  dzRender(); const sh = $('#dzSheet'); sh.style.display = 'block'; clearTimeout(DZ.ct);
+  requestAnimationFrame(() => { sh.classList.add('on'); if (DZ.k === 'pipe') renderPipeCanvas(); });
+  sh.querySelector('.sheetbox').scrollTop = 0;
 }
 function dzInit() { ['rowCard', 'lvlCard', 'terrBox'].forEach(id => { const c = $('#' + id); if (c) { c.classList.add('insheet'); c.style.display = 'none'; $('#dzHold').appendChild(c); } }); }
 dzInit();
 function dzClose() { const sh = $('#dzSheet'); sh.classList.remove('on'); clearTimeout(DZ.ct); DZ.ct = setTimeout(() => sh.style.display = 'none', 250); }
 $('#dzSheet').addEventListener('click', e => {
   if (e.target.closest('[data-close]')) return dzClose();
-  const b = e.target.closest('[data-set]'); if (b) { const [key, v] = b.dataset.set.split(':'); DZ.d[key] = isNaN(+v) ? v : +v; dzRender(); return; }
+  if (e.target.id === 'ppCanvas') { handlePipeCanvasClick(e); return; }
+  const pt = e.target.closest('[data-pptog]');
+  if (pt) {
+    const key = pt.dataset.pptog;
+    DZ.pp[key] = !DZ.pp[key];
+    pt.classList.toggle('on', !!DZ.pp[key]);
+    renderPipeCanvas();
+    return;
+  }
+  const pz = e.target.closest('[data-ppzone]');
+  if (pz) {
+    const raw = pz.dataset.ppzone;
+    if (raw === '') DZ.pp.selectedZone = null;
+    else {
+      const zid = +raw;
+      DZ.pp.selectedZone = DZ.pp.selectedZone === zid ? null : zid;
+    }
+    renderPipeCanvas();
+    renderPipeTooltip();
+    return;
+  }
+  if (e.target.closest('#ppExportPng')) {
+    if (typeof exportPipeBlueprintPNG === 'function') exportPipeBlueprintPNG();
+    else toast('กำลังเตรียมระบบบันทึกรูปแปลน PNG');
+    return;
+  }
+  if (e.target.closest('#ppPrint')) {
+    if (typeof printPipeBlueprintA4 === 'function') printPipeBlueprintA4();
+    else toast('กำลังเตรียมระบบพิมพ์ A4');
+    return;
+  }
+  const b = e.target.closest('[data-set]'); if (b) { const [key, v] = b.dataset.set.split(':'); DZ.d[key] = v === 'auto' || v === 'null' ? null : (isNaN(+v) ? v : +v); dzRender(); return; }
   const st = e.target.closest('[data-step]'); if (st) { const [key, d] = st.dataset.step.split(':'); const lim = { rowSp: [0.6, 2], plantSp: [0.4, 1.5], emSp: [0.1, 1], emQ: [0.5, 4], pumpQ: [1, 100] }[key]; DZ.d[key] = clamp(Math.round((DZ.d[key] + +d) * 100) / 100, lim[0], lim[1]); dzRender(); return; }
   if (e.target.closest('#dzRecBtn')) { Object.assign(DZ.d, DZ.rec || {}); dzRender(); return; }
   if (e.target.closest('#dzApply')) { const ch = Object.keys(DZ.d).filter(k2 => DZ.d[k2] !== S.set[k2]); Object.assign(S.set, DZ.d); save(); ['sRow', 'sPlant', 'sEm', 'sQ', 'sPump'].forEach(id => { const k2 = { sRow: 'rowSp', sPlant: 'plantSp', sEm: 'emSp', sQ: 'emQ', sPump: 'pumpQ' }[id]; if ($('#' + id)) $('#' + id).value = S.set[k2]; });
-    dzClose(); if (ch.some(k2 => ['rowSp', 'plantSp', 'emSp', 'emQ', 'pumpQ'].includes(k2)) && S.closed) onLayoutChanged(); renderDZ(); toast(ch.length ? 'ใช้ค่าใหม่แล้ว — คำนวณระบบใหม่ทั้งแปลง' : 'ไม่มีการเปลี่ยนแปลง'); }
+    dzClose();
+    if (ch.some(k2 => ['rowSp', 'plantSp', 'emSp', 'emQ', 'pumpQ', 'subSide', 'mainPE', 'subPE'].includes(k2)) && S.closed) {
+      onLayoutChanged();
+      if (typeof dspSum === 'function') dspSum();
+      if (document.body.classList.contains('designing') && typeof dspRender === 'function') dspRender();
+    }
+    renderDZ();
+    toast(ch.length ? 'ใช้ค่าใหม่แล้ว — คำนวณระบบใหม่ทั้งแปลง' : 'ไม่มีการเปลี่ยนแปลง');
+  }
   if (e.target.closest('#dzLvTap')) { dzClose(); }
 });
 const chipRow = (key, vals, cur, rec, fmt) => `<div class="chips">${vals.map(v => `<button data-set="${key}:${v}" class="${Math.abs(v - cur) < 1e-6 ? 'on' : ''}${rec != null && Math.abs(v - rec) < 1e-6 ? ' rec' : ''}">${fmt(v)}</button>`).join('')}<button data-step="${key}:-${key === 'pumpQ' ? 1 : key === 'emQ' ? 0.1 : 0.05}">−</button><button data-step="${key}:${key === 'pumpQ' ? 1 : key === 'emQ' ? 0.1 : 0.05}">+</button></div>`;
 const optRow = (key, opts, cur) => `<div class="chips">${opts.map(([v, t]) => `<button data-set="${key}:${v}" class="${v === cur ? 'on' : ''}">${t}</button>`).join('')}</div>`;
 const kvb = arr => `<div class="kv">${arr.map(([l, v, w]) => `<div class="${w || ''}"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('')}</div>`;
+const ppStatusTxt = s => s === 'ok' ? 'ผ่าน' : s === 'warn' ? 'ควรปรับ' : 'เสี่ยง';
+function ppPeChipRow(key, autoMm, curMm) {
+  const sizes = PE_TABLE.map(([mm]) => mm).filter(mm => (mm >= 25 && mm <= 110) || mm === autoMm || mm === curMm);
+  const autoOn = curMm == null;
+  return `<div class="chips">`
+    + `<button data-set="${key}:auto" class="${autoOn ? 'on' : ''} rec">อัตโนมัติ (${autoMm})</button>`
+    + sizes.map(mm => `<button data-set="${key}:${mm}" class="${curMm === mm ? 'on' : ''}">${mm} มม.</button>`).join('')
+    + `</div>`;
+}
 function dzRender() {
   const k = DZ.k, d = DZ.d, body = $('#dzBody'), foot = $('#dzFoot'); if (!L) return;
   let h = '', showApply = true;
@@ -5894,6 +6009,98 @@ function dzRender() {
       + `<div class="dzrec ${tst === 'ok' ? '' : tst}"><b>${tst === 'ok' ? '✓ ปั๊มนี้รดทั้งแปลงได้ทันในวันเดียว' : tst === 'warn' ? '⚠ ใช้เวลานาน — ควรเปิดน้ำตั้งแต่เช้ามืดหรือเพิ่มปั๊ม' : '✗ ปั๊มเล็กเกินไป รดไม่ทันในวันที่ร้อนจัด'}</b><br>ปั๊มแนะนำ ≥ <b>${f(e.pumpNeed, 1)} ลบ.ม./ชม.</b> (≈ ${rp}) เพื่อรดเสร็จใน 10 ชม. · แรงดันที่ต้องการ ~${f(L.head, 0)} ม. (${f(L.head / 10.2, 1)} บาร์)
         <ul class="dzwhy"><li>ปั๊มจ่ายได้ครั้งละ ${f(d.pumpQ)} ลบ.ม./ชม. จึงแบ่งร่องเป็นกลุ่มที่ใช้น้ำไม่เกินปั๊ม แล้วเปิดทีละโซน</li><li>ปั๊มใหญ่ขึ้น = โซนน้อยลง ใช้เวลาน้อยลง แต่ท่อเมนต้องใหญ่ขึ้น</li></ul></div>`
       + (Math.abs(d.pumpQ - S.set.pumpQ) < 1e-6 ? `<div class="dzsec">รายละเอียดแต่ละโซน</div><table class="dztbl"><tr><th>โซน</th><th>พื้นที่</th><th>น้ำ (ลบ.ม./ชม.)</th><th>ใช้ปั๊ม</th><th>ต่างระดับ</th></tr>${zs.map(z => `<tr><td><span class="zd" style="background:${ZC[z.id % ZC.length]}"></span>${z.id + 1}</td><td>${f(z.area / 1600, 2)} ไร่</td><td>${f(z.flow, 1)}</td><td>${f(z.flow / S.set.pumpQ * 100)}%</td><td>${f(z.dz, 2)} ม.</td></tr>`).join('')}</table>` : '<div class="small" style="margin-top:10px">กด “ใช้ค่านี้” เพื่อแบ่งโซนใหม่และดูรายละเอียดแต่ละโซน</div>');
+  } else if (k === 'pipe') {
+    if (!L.rows.length || !L.zones.length) {
+      showApply = false;
+      h = '<div class="small" style="padding:12px 0">ยังไม่พบร่องปลูกในแปลงนี้ กรุณาตรวจสอบขอบเขตแปลงและระยะร่องก่อน</div>';
+    } else {
+      const zAt = (x, y) => L.elevOK ? gridAt(L.G, x, y) : 0;
+      const curSide = d.subSide || S.set.subSide || 'left';
+      const cmp = comparePipeTopologies({
+        rows: L.rows, zones: L.zones, pump: L.pump, set: S.set, zAt,
+        mainOverrideMm: d.mainPE ?? null, subOverrideMm: d.subPE ?? null
+      });
+      const autoHyd = analyzePipeHydraulics({
+        routing: cmp.options[curSide].routing, rows: L.rows, zones: L.zones, pump: L.pump, set: S.set, zAt
+      });
+      const sel = cmp.options[curSide] || cmp.options.left;
+      const routing = sel.routing, hyd = sel.hydraulics, bom = sel.bom;
+      DZ.rec = { subSide: cmp.best, mainPE: null, subPE: null };
+      DZ.ppView = { L, routing, hydraulics: hyd, bom, cmp };
+      if (DZ.pp.selectedZone != null && !hyd.zoneResults.some(z => z.zoneId === DZ.pp.selectedZone)) DZ.pp.selectedZone = null;
+
+      const sides = [['left', 'ซ้าย'], ['center', 'กลางแปลง'], ['right', 'ขวา']];
+      const cmpCards = sides.map(([side, label]) => {
+        const opt = cmp.options[side], st2 = opt.hydraulics.worstStatus;
+        return `<button type="button" class="pp-card${curSide === side ? ' on' : ''}" data-set="subSide:${side}">`
+          + (cmp.best === side ? `<span class="pp-rec">แนะนำ</span>` : '')
+          + `<div class="pp-h"><span class="pp-t">${label}</span><span class="pp-b ${st2}">${ppStatusTxt(st2)}</span></div>`
+          + `<div class="pp-m">เทปยาวสุด <b>${f(opt.routing.maxTapeRun, 0)} ม.</b></div>`
+          + `<div class="pp-m">แรงดัน <b>${f(opt.hydraulics.worstMinBar, 2)}–${f(opt.hydraulics.worstMaxBar, 2)}</b> บาร์</div>`
+          + `<div class="pp-m">งบ <b>~${f(opt.bom.totalThb)}</b> ฿</div>`
+          + `</button>`;
+      }).join('');
+
+      const pp = DZ.pp;
+      const tapeLim = S.set.tapeMax || 120;
+      const zRows = hyd.zoneResults.map(zr => {
+        const isSel = pp.selectedZone === zr.zoneId;
+        return `<tr class="pp-zrow${isSel ? ' on' : ''}" data-ppzone="${zr.zoneId}">`
+          + `<td><span class="zd" style="background:${ZC[zr.zoneId % ZC.length]}"></span><b>${zr.zoneId + 1}</b><br><span class="small">${f(zr.flowM3h, 1)} ม³/ชม.</span></td>`
+          + `<td class="mono">${f(zr.valveBar, 2)}</td>`
+          + `<td class="mono">${f(zr.minBar, 2)}–${f(zr.maxBar, 2)}<br><span class="small">ต่าง ${f(zr.variationPct, 0)}%</span></td>`
+          + `<td class="mono">${f(zr.maxTapeRun, 0)}</td>`
+          + `<td><span class="pp-b ${zr.status}">${ppStatusTxt(zr.status)}</span></td>`
+          + `</tr>`;
+      }).join('');
+
+      const ws = hyd.worstStatus;
+      const recCls = ws === 'ok' ? '' : ' ' + ws;
+      const recHead = ws === 'ok'
+        ? '✓ แรงดันทุกโซนผ่านเกณฑ์มาตรฐาน (0.6–1.8 บาร์)'
+        : ws === 'warn'
+          ? '⚠ บางโซนควรปรับขนาดท่อหรือวางท่อรองกลางแปลง'
+          : '✗ พบโซนแรงดันตกหรือเกินเกณฑ์ — ควรปรับก่อนติดตั้ง';
+
+      h += `<div class="dzsec">เปรียบเทียบแนววางท่อรองประธาน (เลือกแตะเพื่อดูผังจริง)</div>`
+        + `<div class="pp-cmp">${cmpCards}</div>`
+        + `<div class="pp-bp">`
+          + `<canvas id="ppCanvas"></canvas>`
+          + `<div class="pp-bar">`
+            + `<button type="button" class="pp-tog${pp.showDims ? ' on' : ''}" data-pptog="showDims">ระยะเมตร</button>`
+            + `<button type="button" class="pp-tog${pp.showSlope ? ' on' : ''}" data-pptog="showSlope">ทิศลาด</button>`
+            + `<button type="button" class="pp-tog${pp.showZones ? ' on' : ''}" data-pptog="showZones">โซน</button>`
+            + `<span class="pp-hint">แตะโซนบนผังเพื่อตรวจแรงดัน</span>`
+          + `</div>`
+          + `<div class="pp-tip" id="ppTip"></div>`
+          + `<div class="pp-leg">`
+            + `<span><i class="pp-sw main"></i>ท่อเมน PE ${hyd.mainPE[0]}</span>`
+            + `<span><i class="pp-sw sub"></i>ท่อรอง PE ${hyd.subPE[0]}</span>`
+            + `<span><i class="pp-sw vlv"></i>วาล์วโซน (V)</span>`
+            + `<span><i class="pp-sw fls"></i>ปลายล้างตะกอน</span>`
+            + `<span><i class="pp-sw air"></i>วาล์วไล่ลม</span>`
+            + `<span><i class="pp-sw pmp"></i>ปั๊ม+กรอง</span>`
+          + `</div>`
+        + `</div>`
+        + kvb([
+            [`ท่อเมน PE ${hyd.mainPE[0]} มม.`, `${f(routing.mainLen, 1)}<small>ม. · PVC ${hyd.mainPVC[0]}"</small>`],
+            [`ท่อรอง PE ${hyd.subPE[0]} มม.`, `${f(routing.subLen, 1)}<small>ม. · ${routing.takeoffs.length} ข้อต่อ</small>`],
+            ['แรงดันปั๊มออกแบบ', `~${f(hyd.pumpBar, 2)}<small>บาร์</small>`],
+            ['เทปยาวสุด', `${f(routing.maxTapeRun, 0)}<small>ม. (เกณฑ์ ${tapeLim} ม.)</small>`]
+          ])
+        + `<div class="dzsec">ปรับขนาดท่อเมน PE</div>${ppPeChipRow('mainPE', autoHyd.mainPE[0], d.mainPE)}`
+        + `<div class="dzsec">ปรับขนาดท่อรองประธาน PE</div>${ppPeChipRow('subPE', autoHyd.subPE[0], d.subPE)}`
+        + `<div class="dzsec">ผลตรวจแรงดันรายโซน (แตะแถวเพื่อเน้นโซนบนผัง)</div>`
+        + `<div class="pp-tbl"><table class="dztbl"><tr><th>โซน</th><th>หน้าวาล์ว</th><th>ต่ำ–สูง (บาร์)</th><th>เทป (ม.)</th><th>สถานะ</th></tr>${zRows}</table></div>`
+        + `<div class="dzrec${recCls}"><b>${recHead}</b>`
+          + `<ul class="dzwhy">${hyd.recommendations.map(x => `<li>${x}</li>`).join('')}</ul>`
+          + `<div class="small" style="margin-top:6px">งบอุปกรณ์ท่อและเทปโดยประมาณ <b>${f(bom.totalThb)} บาท</b> (~${f(bom.perRaiThb)} บาท/ไร่ · รวมเผื่อ 5%)</div>`
+        + `</div>`
+        + `<div class="pp-acts">`
+          + `<button type="button" class="btn" id="ppExportPng">📥 บันทึกรูปแปลน PNG</button>`
+          + `<button type="button" class="btn" id="ppPrint">🖨️ พิมพ์ A4</button>`
+        + `</div>`;
+    }
   } else if (k === 'bom') {
     showApply = false; const ends = L.rows.reduce((a, r) => a + r.segs.length, 0);
     const items = [['เทปน้ำหยด', `ระยะหัว ${f(S.set.emSp * 100)} ซม. · ${f(S.set.emQ, 1)} ลิตร/ชม.${S.set.tape === 'pc' ? ' · ชดเชยแรงดัน' : ''}`, f(L.tape) + ' ม.', `≈ ${Math.ceil(L.tape / 1000)} ม้วน (1,000 ม.)`],
@@ -5909,8 +6116,9 @@ function dzRender() {
   if (k === 'row') { showApply = false; h = ''; }
   else if (k === 'lvl') { showApply = false; h = ''; }
   body.innerHTML = h;
-  foot.innerHTML = showApply ? `<button class="btn" id="dzRecBtn">ใช้ค่าแนะนำ</button><button class="btn primary" id="dzApply">ใช้ค่านี้</button>` : `<button class="btn primary" data-close>เสร็จ</button>`;
+  foot.innerHTML = showApply ? `<button class="btn" id="dzRecBtn">ใช้ค่าแนะนำ</button><button class="btn primary" id="dzApply">${k === 'pipe' ? 'ใช้ผังนี้' : 'ใช้ค่านี้'}</button>` : `<button class="btn primary" data-close>เสร็จ</button>`;
   if (k === 'zone') dzMap();
+  if (k === 'pipe') { renderPipeCanvas(); renderPipeTooltip(); }
 }
 function svgSpacing(r, p) {
   const W = 320, cx = [70, 160, 250], sc = 90 / Math.max(r, 0.8);
@@ -5946,6 +6154,665 @@ function dzMap() {
     if (Math.abs(b - lastB) < 26) return; lastB = b;
     x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.arc(a, b, 13, 0, 7); x.fill(); x.fillStyle = '#1b1f22'; x.fillText(z.id + 1, a, b + 1); });
 }
+/* ================= 2D Engineering Pipe Blueprint ================= */
+function bpRoundRect(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+function bpNiceMeterStep(v) {
+  const steps = [0.5, 1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
+  return steps.find(s => s >= v) || Math.ceil(v / 500) * 500;
+}
+function bpPill(ctx, text, cx, cy, bounds, style = {}) {
+  const fs = style.fs || 11;
+  const padX = style.padX ?? 7;
+  const padY = style.padY ?? 3;
+  ctx.font = `${style.weight || 600} ${fs}px "Prompt", "IBM Plex Sans Thai", sans-serif`;
+  const tw = ctx.measureText(text).width;
+  const pw = tw + padX * 2, ph = fs + padY * 2 + 2;
+  const bx = bounds.x + 5, by = bounds.y + 5;
+  const maxBx = bounds.x + bounds.w - pw - 5, maxBy = bounds.y + bounds.h - ph - 5;
+  const rawPx = style.align === 'left' ? cx : cx - pw / 2;
+  const px = clamp(rawPx, bx, Math.max(bx, maxBx));
+  const py = clamp(cy - ph / 2, by, Math.max(by, maxBy));
+  bpRoundRect(ctx, px, py, pw, ph, ph / 2);
+  ctx.fillStyle = style.bg || 'rgba(255,255,255,0.94)';
+  ctx.fill();
+  if (style.stroke) {
+    ctx.strokeStyle = style.stroke;
+    ctx.lineWidth = style.lineWidth || 1;
+    ctx.stroke();
+  }
+  ctx.fillStyle = style.color || '#18241c';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, px + pw / 2, py + ph / 2 + 0.5);
+  return { x: px, y: py, w: pw, h: ph };
+}
+function drawPipeBlueprint(canvas, ctxOpts = {}) {
+  const lay = ctxOpts.L || L;
+  const routing = ctxOpts.routing || (lay && lay.pipe);
+  const hydraulics = ctxOpts.hydraulics || (lay && lay.hyd);
+  const opts = ctxOpts.opts || {};
+  if (!canvas || !lay || !routing || !hydraulics) return null;
+
+  const exportMode = !!opts.exportMode;
+  const showDims = opts.showDims !== false;
+  const showSlope = opts.showSlope !== false;
+  const showZones = opts.showZones !== false;
+  const selectedZone = opts.selectedZone != null ? opts.selectedZone : null;
+  const paperBg = opts.paperBg || (exportMode ? '#ffffff' : '#fbfaf6');
+
+  let rx = 0, ry = 0, rw = 600, rh = 380, dpr = 1;
+  if (exportMode) {
+    const r = opts.rect || { x: 0, y: 0, w: canvas.width, h: canvas.height };
+    rx = r.x; ry = r.y; rw = r.w; rh = r.h;
+  } else {
+    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const cssW = Math.max(320, Math.round(canvas.clientWidth || (canvas.parentElement && canvas.parentElement.clientWidth) || 600));
+    const cssH = Math.round(clamp(cssW * 0.66, 260, 440));
+    const pw = Math.round(cssW * dpr), ph = Math.round(cssH * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+    canvas.style.height = cssH + 'px';
+    rw = cssW; rh = cssH;
+  }
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  const k = exportMode ? clamp(Math.min(rw, rh) / 420, 0.9, 2.3) : clamp(Math.min(rw, rh) / 360, 0.85, 1.2);
+  const bounds = { x: rx, y: ry, w: rw, h: rh };
+
+  ctx.save();
+  if (!exportMode) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (opts.rect) { ctx.beginPath(); ctx.rect(rx, ry, rw, rh); ctx.clip(); }
+
+  // 1. Paper background & border
+  ctx.fillStyle = paperBg;
+  ctx.fillRect(rx, ry, rw, rh);
+  ctx.strokeStyle = exportMode ? '#cbd5e1' : '#e0d8c6';
+  ctx.lineWidth = Math.max(1, k);
+  ctx.strokeRect(rx + 0.5, ry + 0.5, rw - 1, rh - 1);
+
+  // 2. Collect bounding box across field polygon, pump, mainPath, submain, and airValve
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  const eatPt = pt => {
+    if (!pt || !Number.isFinite(pt[0]) || !Number.isFinite(pt[1])) return;
+    if (pt[0] < minX) minX = pt[0]; if (pt[0] > maxX) maxX = pt[0];
+    if (pt[1] < minY) minY = pt[1]; if (pt[1] > maxY) maxY = pt[1];
+  };
+  (lay.poly || []).forEach(eatPt);
+  eatPt(lay.pump);
+  (routing.sub || []).forEach(eatPt);
+  (routing.mainPath || []).forEach(eatPt);
+  if (routing.airValve) eatPt([routing.airValve.x, routing.airValve.y]);
+
+  if (!Number.isFinite(minX) || !Number.isFinite(minY)) {
+    ctx.fillStyle = '#64748b';
+    ctx.font = `600 ${Math.round(13 * k)}px Prompt, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('ยังไม่มีข้อมูลแปลงสำหรับวาดผังท่อ', rx + rw / 2, ry + rh / 2);
+    ctx.restore();
+    return null;
+  }
+
+  const spanX = Math.max(4, maxX - minX);
+  const spanY = Math.max(4, maxY - minY);
+  const padL = Math.max(30 * k, rw * 0.08);
+  const padR = Math.max(34 * k, rw * 0.09);
+  const padT = Math.max(38 * k, rh * 0.11);
+  const padB = Math.max(46 * k, rh * 0.14);
+  const drawW = Math.max(40, rw - padL - padR);
+  const drawH = Math.max(40, rh - padT - padB);
+  const sc = Math.min(drawW / spanX, drawH / spanY);
+  const ox = rx + padL + (drawW - spanX * sc) / 2;
+  const oy = ry + padT + (drawH - spanY * sc) / 2;
+  const P = (wx, wy) => [ox + (wx - minX) * sc, oy + spanY * sc - (wy - minY) * sc];
+  const toWorld = (cx, cy) => [minX + (cx - ox) / sc, minY + (oy + spanY * sc - cy) / sc];
+
+  // 3. Subtle engineering grid
+  const gridStep = bpNiceMeterStep(Math.max(spanX, spanY) / 6);
+  ctx.save();
+  ctx.strokeStyle = exportMode ? 'rgba(20,74,150,0.06)' : 'rgba(20,74,150,0.05)';
+  ctx.lineWidth = Math.max(0.75, 0.8 * k);
+  const gx0 = Math.floor(minX / gridStep) * gridStep;
+  for (let gx = gx0; gx <= maxX + gridStep; gx += gridStep) {
+    const [cx] = P(gx, minY);
+    if (cx > rx + 4 && cx < rx + rw - 4) { ctx.beginPath(); ctx.moveTo(cx, ry + 2); ctx.lineTo(cx, ry + rh - 2); ctx.stroke(); }
+  }
+  const gy0 = Math.floor(minY / gridStep) * gridStep;
+  for (let gy = gy0; gy <= maxY + gridStep; gy += gridStep) {
+    const [, cy] = P(minX, gy);
+    if (cy > ry + 4 && cy < ry + rh - 4) { ctx.beginPath(); ctx.moveTo(rx + 2, cy); ctx.lineTo(rx + rw - 2, cy); ctx.stroke(); }
+  }
+  ctx.restore();
+
+  const tracePoly = () => {
+    ctx.beginPath();
+    lay.poly.forEach((p, i) => { const [cx, cy] = P(p[0], p[1]); i ? ctx.lineTo(cx, cy) : ctx.moveTo(cx, cy); });
+    ctx.closePath();
+  };
+
+  // 4. Field polygon fill
+  if (lay.poly.length >= 3) {
+    tracePoly();
+    ctx.fillStyle = exportMode ? '#f8f6f0' : '#f4efe3';
+    ctx.fill();
+  }
+
+  const rowSp = Math.max(0.4, (S.set && S.set.rowSp) || 1.0);
+  const zResMap = new Map((hydraulics.zoneResults || []).map(zr => [zr.zoneId, zr]));
+  const statusColor = s => s === 'ok' ? '#146b3a' : s === 'warn' ? '#c97a08' : '#c02e26';
+
+  // 5. Zone color tint bands (clipped inside field polygon)
+  if (showZones && lay.poly.length >= 3 && lay.zones.length && lay.rows.length) {
+    ctx.save();
+    tracePoly();
+    ctx.clip();
+    const [fx0] = P(minX - 2, 0), [fx1] = P(maxX + 2, 0);
+    lay.zones.forEach((z, zi) => {
+      if (!z.rows || !z.rows.length) return;
+      const r0 = lay.rows[z.rows[0]], r1 = lay.rows[z.rows[z.rows.length - 1]];
+      if (!r0 || !r1) return;
+      const yLo = Math.min(r0.y, r1.y) - rowSp / 2;
+      const yHi = Math.max(r0.y, r1.y) + rowSp / 2;
+      const [, cyTop] = P(0, yHi), [, cyBot] = P(0, yLo);
+      const col = ZC[z.id % ZC.length];
+      const isSel = selectedZone === z.id;
+      ctx.fillStyle = col;
+      ctx.globalAlpha = isSel ? 0.28 : 0.13;
+      ctx.fillRect(fx0, cyTop, fx1 - fx0, Math.max(1, cyBot - cyTop));
+      if (isSel) {
+        ctx.globalAlpha = 0.85;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2.2 * k;
+        ctx.strokeRect(fx0, cyTop, fx1 - fx0, Math.max(1, cyBot - cyTop));
+      } else if (zi > 0) {
+        ctx.globalAlpha = 0.45;
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = Math.max(0.8, 0.9 * k);
+        ctx.setLineDash([4 * k, 4 * k]);
+        ctx.beginPath(); ctx.moveTo(fx0, cyBot); ctx.lineTo(fx1, cyBot); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    });
+    ctx.restore();
+  }
+
+  // 6. Drip-tape rows (decimated cleanly for 20+ zone / large fields)
+  if (lay.rows.length) {
+    const step = Math.max(1, Math.ceil(lay.rows.length / 180));
+    const tapeLw = clamp(rowSp * sc * 0.28, 0.7 * k, 2.0 * k);
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let i = 0; i < lay.rows.length; i += step) {
+      const r = lay.rows[i];
+      const isSel = selectedZone === r.zone;
+      const branch = routing.rowBranches && routing.rowBranches[i];
+      const runs = branch && branch.runs && branch.runs.length ? branch.runs : r.segs;
+      ctx.strokeStyle = isSel ? '#1d6fd1' : (showZones ? 'rgba(38,52,42,0.34)' : 'rgba(38,52,42,0.48)');
+      ctx.lineWidth = isSel ? Math.max(1.5 * k, tapeLw * 1.45) : tapeLw;
+      for (const g of runs) {
+        if (!g || g.x2 <= g.x1) continue;
+        const [x1, y1] = P(g.x1, r.y), [x2, y2] = P(g.x2, r.y);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  // 7. Field polygon crisp outline
+  if (lay.poly.length >= 3) {
+    tracePoly();
+    ctx.strokeStyle = '#253529';
+    ctx.lineWidth = 1.8 * k;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  }
+
+  // 8. Downhill elevation arrows (when elevOK and showSlope and field is not flat)
+  if (showSlope && lay.elevOK && lay.dz >= 0.05 && lay.G) {
+    ctx.save();
+    const cols = 4, rowsN = 3;
+    const fxMin = Math.min(...lay.poly.map(p => p[0])), fxMax = Math.max(...lay.poly.map(p => p[0]));
+    const fyMin = Math.min(...lay.poly.map(p => p[1])), fyMax = Math.max(...lay.poly.map(p => p[1]));
+    const dSample = Math.max(1.5, Math.min(fxMax - fxMin, fyMax - fyMin) * 0.04);
+    const arrowLen = Math.max(14 * k, Math.min(26 * k, Math.min(rw, rh) * 0.065));
+    ctx.strokeStyle = 'rgba(154,92,30,0.62)';
+    ctx.fillStyle = 'rgba(154,92,30,0.68)';
+    ctx.lineWidth = 1.6 * k;
+    ctx.lineCap = 'round';
+    for (let gy = 0; gy < rowsN; gy++) {
+      for (let gx = 0; gx < cols; gx++) {
+        const wx = fxMin + (fxMax - fxMin) * (gx + 0.5) / cols;
+        const wy = fyMin + (fyMax - fyMin) * (gy + 0.5) / rowsN;
+        if (!pip(wx, wy, lay.poly)) continue;
+        const dx = (gridAt(lay.G, wx + dSample, wy) - gridAt(lay.G, wx - dSample, wy)) / (2 * dSample);
+        const dy = (gridAt(lay.G, wx, wy + dSample) - gridAt(lay.G, wx, wy - dSample)) / (2 * dSample);
+        const mag = Math.hypot(dx, dy);
+        if (!Number.isFinite(mag) || mag < 0.002) continue;
+        // Downhill in world coords is (-dx, -dy); in canvas Y-down it is (-dx, +dy)
+        const ux = -dx / mag, uy = dy / mag;
+        const [cx, cy] = P(wx, wy);
+        const x0 = cx - ux * arrowLen * 0.5, y0 = cy - uy * arrowLen * 0.5;
+        const x1 = cx + ux * arrowLen * 0.5, y1 = cy + uy * arrowLen * 0.5;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        const angA = Math.atan2(y1 - y0, x1 - x0), ah = 5.5 * k;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x1 - ah * Math.cos(angA - 0.52), y1 - ah * Math.sin(angA - 0.52));
+        ctx.lineTo(x1 - ah * Math.cos(angA + 0.52), y1 - ah * Math.sin(angA + 0.52));
+        ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  // 9. Max tape run dimension callout
+  if (showDims && routing.maxTapeRun > 0 && lay.rows.length) {
+    let bestRun = null, bestY = 0;
+    const branches = routing.rowBranches || [];
+    for (let i = 0; i < lay.rows.length; i++) {
+      const r = lay.rows[i];
+      const runs = branches[i] && branches[i].runs ? branches[i].runs : r.segs;
+      for (const g of runs) {
+        const len = g.len ?? (g.x2 - g.x1);
+        if (!bestRun || len > (bestRun.len ?? (bestRun.x2 - bestRun.x1))) { bestRun = g; bestY = r.y; }
+      }
+    }
+    if (bestRun) {
+      const [ax, ay] = P(bestRun.x1, bestY), [bx, by] = P(bestRun.x2, bestY);
+      const tapeLim = (S.set && S.set.tapeMax) || 120;
+      const over = routing.maxTapeRun > tapeLim;
+      const dCol = over ? '#b8322a' : '#0f766e';
+      ctx.save();
+      ctx.strokeStyle = dCol;
+      ctx.lineWidth = 1.4 * k;
+      ctx.setLineDash([3 * k, 3 * k]);
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.setLineDash([]);
+      const tk = 4 * k;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay - tk); ctx.lineTo(ax, ay + tk);
+      ctx.moveTo(bx, by - tk); ctx.lineTo(bx, by + tk);
+      ctx.stroke();
+      bpPill(ctx, `เทปยาวสุด ${f(routing.maxTapeRun, 0)} ม.`, (ax + bx) / 2, ay - 11 * k, bounds, {
+        fs: 9.5 * k, color: dCol, stroke: dCol, bg: 'rgba(255,255,255,0.92)', padX: 5 * k, padY: 2 * k
+      });
+      ctx.restore();
+    }
+  }
+
+  // 10. Submain pipe (#1f7ae0)
+  const subPts = (routing.sub || []).map(pt => P(pt[0], pt[1]));
+  if (subPts.length >= 2) {
+    ctx.save();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath(); subPts.forEach((pt, i) => i ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1]));
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5.6 * k; ctx.stroke();
+    ctx.strokeStyle = '#1f7ae0'; ctx.lineWidth = 3.2 * k; ctx.stroke();
+    ctx.restore();
+  } else if (subPts.length === 1) {
+    ctx.save();
+    ctx.fillStyle = '#1f7ae0';
+    ctx.beginPath(); ctx.arc(subPts[0][0], subPts[0][1], 3.5 * k, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // 11. Main pipe (#144a96)
+  const mainPts = (routing.mainPath || []).map(pt => P(pt[0], pt[1]));
+  if (mainPts.length >= 2) {
+    ctx.save();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath(); mainPts.forEach((pt, i) => i ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1]));
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 7.4 * k; ctx.stroke();
+    ctx.strokeStyle = '#144a96'; ctx.lineWidth = 4.6 * k; ctx.stroke();
+    ctx.restore();
+  }
+
+  // Pipe diameter & length callouts
+  if (showDims) {
+    if (subPts.length >= 2) {
+      const sm = subPts[Math.floor(subPts.length / 2)];
+      const offX = routing.subSide === 'right' ? 42 * k : routing.subSide === 'left' ? -42 * k : 0;
+      const offY = routing.subSide === 'center' ? -18 * k : 0;
+      bpPill(ctx, `รอง PE ${hydraulics.subPE[0]} · ${f(routing.subLen, 0)} ม.`, sm[0] + offX, sm[1] + offY, bounds, {
+        fs: 9.8 * k, color: '#1458ad', stroke: '#1f7ae0', bg: 'rgba(255,255,255,0.94)', padX: 6 * k, padY: 2.2 * k
+      });
+    }
+    if (mainPts.length >= 2) {
+      let bestSeg = [mainPts[0], mainPts[1]], bestLen = -1;
+      for (let i = 1; i < mainPts.length; i++) {
+        const d = Math.hypot(mainPts[i][0] - mainPts[i - 1][0], mainPts[i][1] - mainPts[i - 1][1]);
+        if (d > bestLen) { bestLen = d; bestSeg = [mainPts[i - 1], mainPts[i]]; }
+      }
+      const mx = (bestSeg[0][0] + bestSeg[1][0]) / 2;
+      const my = (bestSeg[0][1] + bestSeg[1][1]) / 2 + 14 * k;
+      bpPill(ctx, `เมน PE ${hydraulics.mainPE[0]} · ${f(routing.mainLen, 0)} ม.`, mx, my, bounds, {
+        fs: 9.8 * k, color: '#ffffff', bg: '#144a96', padX: 6 * k, padY: 2.5 * k
+      });
+    }
+  }
+
+  // 12. Flush-end caps (#0f766e)
+  const crowded = (routing.zoneValves || []).length > 12;
+  (routing.flushEnds || []).forEach(fe => {
+    const [cx, cy] = P(fe.x, fe.y);
+    const sz = (crowded ? 3.2 : 4.6) * k;
+    ctx.save();
+    ctx.fillStyle = '#0f766e';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.2 * k;
+    ctx.fillRect(cx - sz, cy - sz, sz * 2, sz * 2);
+    ctx.strokeRect(cx - sz, cy - sz, sz * 2, sz * 2);
+    ctx.restore();
+  });
+
+  // 13. Zone valves (V1..Vn in crimson #c92631) with overlap prevention for 20+ zones
+  const valvePts = [];
+  const valves = routing.zoneValves || [];
+  let minVGap = Infinity;
+  for (let i = 1; i < valves.length; i++) {
+    const a = P(valves[i - 1].x, valves[i - 1].y), b = P(valves[i].x, valves[i].y);
+    const g = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (g < minVGap) minVGap = g;
+  }
+  const fullValveBadges = minVGap >= 19 * k;
+  const labeledValveYs = [];
+  valves.forEach((v, idx) => {
+    const [cx, cy] = P(v.x, v.y);
+    const zr = zResMap.get(v.zoneId);
+    const isSel = selectedZone === v.zoneId;
+    const isBad = zr && zr.status === 'bad';
+    const isWarn = zr && zr.status === 'warn';
+    const r = fullValveBadges ? 8.2 * k : (isSel ? 7 * k : (crowded ? 3.8 * k : 5 * k));
+    valvePts.push({ zoneId: v.zoneId, cx, cy, r: Math.max(r, 12) });
+
+    ctx.save();
+    if (isSel) {
+      ctx.beginPath(); ctx.arc(cx, cy, r + 4.5 * k, 0, Math.PI * 2);
+      ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3 * k; ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, r + 6.5 * k, 0, Math.PI * 2);
+      ctx.strokeStyle = '#1d6fd1'; ctx.lineWidth = 1.5 * k; ctx.stroke();
+    } else if (isBad) {
+      ctx.beginPath(); ctx.arc(cx, cy, r + 3 * k, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(192,46,38,0.45)'; ctx.lineWidth = 2 * k; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#c92631'; ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6 * k; ctx.stroke();
+
+    if (fullValveBadges) {
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `700 ${Math.round(8.2 * k)}px "IBM Plex Mono", sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(`V${v.zoneId + 1}`, cx, cy + 0.5);
+    } else {
+      const mustLabel = isSel || idx === 0 || idx === valves.length - 1 || isBad || isWarn;
+      const tooClose = labeledValveYs.some(ly => Math.abs(ly - cy) < 15 * k);
+      if (mustLabel || !tooClose) {
+        labeledValveYs.push(cy);
+        const dir = routing.subSide === 'right' ? 1 : -1;
+        bpPill(ctx, `V${v.zoneId + 1}`, cx + dir * (r + 13 * k), cy, bounds, {
+          fs: 8.5 * k, color: '#ffffff', bg: isSel ? '#1d6fd1' : '#c92631', padX: 4 * k, padY: 1.5 * k
+        });
+      }
+    }
+    ctx.restore();
+  });
+
+  // 14. Air-release valve (#d97706 diamond)
+  let pumpCanvasPt = null;
+  if (lay.pump) pumpCanvasPt = P(lay.pump[0], lay.pump[1]);
+  if (routing.airValve && Number.isFinite(routing.airValve.x) && Number.isFinite(routing.airValve.y)) {
+    const [ax, ay] = P(routing.airValve.x, routing.airValve.y);
+    const ar = 7 * k;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(ax, ay - ar); ctx.lineTo(ax + ar, ay); ctx.lineTo(ax, ay + ar); ctx.lineTo(ax - ar, ay);
+    ctx.closePath();
+    ctx.fillStyle = '#d97706'; ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6 * k; ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `700 ${Math.round(8 * k)}px Prompt, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('A', ax, ay + 0.5);
+    const nearPump = pumpCanvasPt && Math.hypot(ax - pumpCanvasPt[0], ay - pumpCanvasPt[1]) < 36 * k;
+    if (showDims && !nearPump) {
+      bpPill(ctx, 'ไล่ลม', ax, ay - ar - 9 * k, bounds, {
+        fs: 8.5 * k, color: '#92400e', stroke: '#d97706', bg: 'rgba(255,251,235,0.95)', padX: 4.5 * k, padY: 1.5 * k
+      });
+    }
+    ctx.restore();
+  }
+
+  // 15. Pump + Filter + Pressure Gauge emblem
+  if (pumpCanvasPt) {
+    const [px, py] = pumpCanvasPt;
+    const pr = 10.5 * k;
+    ctx.save();
+    // Filter & Gauge mini emblems along outgoing main direction
+    if (mainPts.length >= 2) {
+      const dx = mainPts[1][0] - px, dy = mainPts[1][1] - py, d = Math.hypot(dx, dy);
+      if (d > 26 * k) {
+        const ux = dx / d, uy = dy / d;
+        const fx = px + ux * 17 * k, fy = py + uy * 17 * k;
+        ctx.fillStyle = '#1f6fd1'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2 * k;
+        ctx.fillRect(fx - 4 * k, fy - 4 * k, 8 * k, 8 * k);
+        ctx.strokeRect(fx - 4 * k, fy - 4 * k, 8 * k, 8 * k);
+        if (d > 38 * k) {
+          const gx = px + ux * 27 * k, gy = py + uy * 27 * k;
+          ctx.beginPath(); ctx.arc(gx, gy, 3.6 * k, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff'; ctx.fill();
+          ctx.strokeStyle = '#144a96'; ctx.lineWidth = 1.4 * k; ctx.stroke();
+        }
+      }
+    }
+    ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2);
+    ctx.fillStyle = '#146b3a'; ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.2 * k; ctx.stroke();
+    ctx.beginPath(); ctx.arc(px, py, pr + 1.5 * k, 0, Math.PI * 2);
+    ctx.strokeStyle = '#144a96'; ctx.lineWidth = 1.3 * k; ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `700 ${Math.round(10 * k)}px "IBM Plex Mono", sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('P', px, py + 0.5);
+    bpPill(ctx, 'ปั๊ม+กรอง', px, py + pr + 10 * k, bounds, {
+      fs: 9.2 * k, color: '#146b3a', stroke: '#146b3a', bg: 'rgba(255,255,255,0.95)', padX: 5.5 * k, padY: 1.8 * k
+    });
+    ctx.restore();
+  }
+
+  // 16. Zone hit-boxes & badges inside field (collision-aware for 1 and 20+ zones)
+  const zoneBoxes = [];
+  if (lay.zones.length && lay.rows.length) {
+    const labeledZoneYs = [];
+    const subMidX = routing.sub && routing.sub.length ? routing.sub[Math.floor(routing.sub.length / 2)][0] : null;
+    lay.zones.forEach((z, idx) => {
+      if (!z.rows || !z.rows.length) return;
+      const r0 = lay.rows[z.rows[0]], r1 = lay.rows[z.rows[z.rows.length - 1]];
+      const rm = lay.rows[z.rows[Math.floor(z.rows.length / 2)]];
+      if (!r0 || !r1 || !rm || !rm.segs.length) return;
+      const g = rm.segs.reduce((a, b) => b.len > a.len ? b : a);
+      const ym = (r0.y + r1.y) / 2;
+      let xm = (g.x1 + g.x2) / 2;
+      // In center mode, shift zone badge onto the wider half so it doesn't sit on the center submain
+      if (routing.subSide === 'center' && subMidX != null && g.x1 < subMidX && g.x2 > subMidX) {
+        xm = (g.x2 - subMidX) >= (subMidX - g.x1) ? (subMidX + g.x2) / 2 : (g.x1 + subMidX) / 2;
+      }
+      const [cx, cy] = P(xm, ym);
+      zoneBoxes.push({ zoneId: z.id, cx, cy, yLo: Math.min(r0.y, r1.y) - rowSp / 2, yHi: Math.max(r0.y, r1.y) + rowSp / 2 });
+      if (!showZones) return;
+
+      const zr = zResMap.get(z.id);
+      const isSel = selectedZone === z.id;
+      const isAlert = zr && zr.status !== 'ok';
+      const mustShow = isSel || idx === 0 || idx === lay.zones.length - 1 || isAlert;
+      const tooClose = labeledZoneYs.some(ly => Math.abs(ly - cy) < 18 * k);
+      if (!mustShow && tooClose) return;
+      labeledZoneYs.push(cy);
+
+      const label = `Z${z.id + 1}`;
+      const fs = 10 * k;
+      ctx.save();
+      ctx.font = `700 ${fs}px "Prompt", sans-serif`;
+      const tw = ctx.measureText(label).width;
+      const dotR = 3.2 * k;
+      const pw = tw + dotR * 2 + 14 * k, ph = fs + 7 * k;
+      const px = clamp(cx - pw / 2, bounds.x + 5, bounds.x + bounds.w - pw - 5);
+      const py = clamp(cy - ph / 2, bounds.y + 5, bounds.y + bounds.h - ph - 5);
+      bpRoundRect(ctx, px, py, pw, ph, ph / 2);
+      ctx.fillStyle = isSel ? '#1d6fd1' : 'rgba(255,255,255,0.92)';
+      ctx.fill();
+      ctx.strokeStyle = isSel ? '#144a96' : ZC[z.id % ZC.length];
+      ctx.lineWidth = (isSel ? 1.8 : 1.2) * k;
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(px + 6 * k + dotR, py + ph / 2, dotR, 0, Math.PI * 2);
+      ctx.fillStyle = isSel ? '#ffd23f' : statusColor(zr ? zr.status : 'ok');
+      ctx.fill();
+      ctx.fillStyle = isSel ? '#ffffff' : '#18241c';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(label, px + 9 * k + dotR * 2, py + ph / 2 + 0.5);
+      ctx.restore();
+    });
+  }
+
+  // 17. Top-left title & slope info badge
+  const sideName = { left: 'ฝั่งซ้าย', center: 'กลางแปลง', right: 'ฝั่งขวา' }[routing.subSide] || 'ฝั่งซ้าย';
+  const hdrTxt = `ท่อรอง${sideName} · ${lay.zones.length} โซน` + (showSlope && lay.elevOK && lay.dz >= 0.05 ? ` · ลาด ${f(lay.slopeAll, 1)}%` : '');
+  bpPill(ctx, hdrTxt, rx + 8 * k, ry + 16 * k, bounds, {
+    align: 'left', fs: 9.8 * k, color: '#18241c', stroke: '#d6cfc0', bg: 'rgba(255,255,255,0.92)', padX: 8 * k, padY: 3 * k
+  });
+
+  // 18. North compass arrow (top-right, rotated so upward needle points to true North in row-aligned frame)
+  const ncx = rx + rw - 24 * k, ncy = ry + 26 * k, nr = 15 * k;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(ncx, ncy, nr, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.93)'; ctx.fill();
+  ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.2 * k; ctx.stroke();
+  ctx.translate(ncx, ncy);
+  ctx.rotate(Number.isFinite(lay.ang) ? lay.ang : 0);
+  // North red needle
+  ctx.beginPath(); ctx.moveTo(0, -nr * 0.78); ctx.lineTo(nr * 0.28, 0); ctx.lineTo(-nr * 0.28, 0); ctx.closePath();
+  ctx.fillStyle = '#c92631'; ctx.fill();
+  // South muted needle
+  ctx.beginPath(); ctx.moveTo(0, nr * 0.72); ctx.lineTo(nr * 0.24, 0); ctx.lineTo(-nr * 0.24, 0); ctx.closePath();
+  ctx.fillStyle = '#94a3b8'; ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, 2 * k, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.fillStyle = '#c92631';
+  ctx.font = `700 ${Math.round(8.5 * k)}px Prompt, sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('N', ncx, ncy + nr + 7 * k);
+  ctx.restore();
+
+  // 19. Metric scale bar (bottom-left, bounded cleanly within 12–30% of canvas width)
+  const maxScaleM = (rw * 0.3) / Math.max(sc, 1e-6);
+  const scaleSteps = [0.5, 1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
+  const scaleM = scaleSteps.filter(s => s <= maxScaleM).pop() || scaleSteps[0];
+  const barPx = clamp(scaleM * sc, 28 * k, rw * 0.34);
+  const sbx = rx + 12 * k, sby = ry + rh - 14 * k;
+  ctx.save();
+  bpRoundRect(ctx, sbx - 5 * k, sby - 17 * k, barPx + 12 * k, 24 * k, 6 * k);
+  ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fill();
+  ctx.strokeStyle = '#d6cfc0'; ctx.lineWidth = 0.9 * k; ctx.stroke();
+  const bh = 4.5 * k;
+  ctx.fillStyle = '#18241c'; ctx.fillRect(sbx, sby - bh, barPx / 2, bh);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(sbx + barPx / 2, sby - bh, barPx / 2, bh);
+  ctx.strokeStyle = '#18241c'; ctx.lineWidth = 1 * k; ctx.strokeRect(sbx, sby - bh, barPx, bh);
+  ctx.fillStyle = '#18241c';
+  ctx.font = `600 ${Math.round(9 * k)}px "IBM Plex Mono", sans-serif`;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+  ctx.fillText('0', sbx, sby - bh - 2 * k);
+  ctx.textAlign = 'right';
+  ctx.fillText(`${scaleM >= 1 ? Math.round(scaleM) : scaleM} ม.`, sbx + barPx, sby - bh - 2 * k);
+  ctx.restore();
+
+  ctx.restore();
+  const meta = { toCanvas: P, toWorld, zoneBoxes, valvePts };
+  canvas._bpMeta = meta;
+  return meta;
+}
+function renderPipeCanvas() {
+  const c = $('#ppCanvas');
+  if (!c || !DZ.ppView) return;
+  drawPipeBlueprint(c, {
+    L: DZ.ppView.L,
+    routing: DZ.ppView.routing,
+    hydraulics: DZ.ppView.hydraulics,
+    opts: {
+      paperBg: '#fbfaf6',
+      exportMode: false,
+      showDims: DZ.pp.showDims,
+      showSlope: DZ.pp.showSlope,
+      showZones: DZ.pp.showZones,
+      selectedZone: DZ.pp.selectedZone
+    }
+  });
+}
+function renderPipeTooltip() {
+  const tip = $('#ppTip');
+  if (!tip || !DZ.ppView) return;
+  const zid = DZ.pp.selectedZone;
+  $$('.pp-zrow').forEach(tr => tr.classList.toggle('on', zid != null && +tr.dataset.ppzone === zid));
+  if (zid == null) { tip.classList.remove('on'); tip.innerHTML = ''; return; }
+  const zr = (DZ.ppView.hydraulics.zoneResults || []).find(z => z.zoneId === zid);
+  if (!zr) { tip.classList.remove('on'); tip.innerHTML = ''; return; }
+  tip.classList.add('on');
+  tip.innerHTML = `<div class="pp-tip-h">`
+    + `<span class="zd" style="background:${ZC[zr.zoneId % ZC.length]}"></span>`
+    + `<b>โซน ${zr.zoneId + 1}</b>`
+    + `<span class="pp-b ${zr.status}">${ppStatusTxt(zr.status)}</span>`
+    + `<button type="button" class="pp-tip-x" data-ppzone="" aria-label="ปิด">✕</button>`
+    + `</div>`
+    + `<div class="pp-tip-g">`
+      + `<div><small>หน้าวาล์ว</small><b>${f(zr.valveBar, 2)} บาร์</b></div>`
+      + `<div><small>ต่ำ–สูงสุด</small><b>${f(zr.minBar, 2)}–${f(zr.maxBar, 2)}</b></div>`
+      + `<div><small>ความต่าง / เทป</small><b>${f(zr.variationPct, 0)}% · ${f(zr.maxTapeRun, 0)} ม.</b></div>`
+    + `</div>`
+    + `<div class="small">อัตราไหล ${f(zr.flowM3h, 2)} ลบ.ม./ชม. · สูญเสียท่อเมน ${f(zr.mainLossBar, 2)} · รอง ${f(zr.subLossBar, 2)} · เทป ${f(zr.tapeLossBar, 2)} บาร์</div>`
+    + `<div style="margin-top:4px">${zr.notes.join(' · ')}</div>`;
+}
+function handlePipeCanvasClick(e) {
+  const c = $('#ppCanvas');
+  if (!c || !c._bpMeta || !DZ.ppView) return;
+  const rect = c.getBoundingClientRect();
+  const cx = e.clientX - rect.left, cy = e.clientY - rect.top;
+  const meta = c._bpMeta;
+  // 1. Check direct tap on valve marker
+  let hitZone = null, bestD = 22;
+  for (const vp of meta.valvePts) {
+    const d = Math.hypot(cx - vp.cx, cy - vp.cy);
+    if (d < bestD) { bestD = d; hitZone = vp.zoneId; }
+  }
+  // 2. Otherwise check tap inside zone band in world coords
+  if (hitZone == null && meta.toWorld) {
+    const [wx, wy] = meta.toWorld(cx, cy);
+    if (pip(wx, wy, DZ.ppView.L.poly)) {
+      for (const zb of meta.zoneBoxes) {
+        if (wy >= zb.yLo && wy <= zb.yHi) { hitZone = zb.zoneId; break; }
+      }
+      if (hitZone == null && DZ.ppView.L.rows.length) {
+        let nearRow = null, nearDy = Infinity;
+        for (const r of DZ.ppView.L.rows) {
+          const dy = Math.abs(r.y - wy);
+          if (dy < nearDy) { nearDy = dy; nearRow = r; }
+        }
+        if (nearRow) hitZone = nearRow.zone;
+      }
+    }
+  }
+  DZ.pp.selectedZone = hitZone != null && hitZone === DZ.pp.selectedZone ? null : hitZone;
+  renderPipeCanvas();
+  renderPipeTooltip();
+}
+window.addEventListener('resize', () => { if (DZ.k === 'pipe' && $('#dzSheet').classList.contains('on')) renderPipeCanvas(); });
 /* ================= gentle farm music (original, generated live: khaen drone, phin pluck, ching) ================= */
 const MUS = { on: false, ctx: null };
 function musPrefs() { const u = S.ui || {}; return { on: u.music !== false, vol: u.musicVol ?? 35 }; }
