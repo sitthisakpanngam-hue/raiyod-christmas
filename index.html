@@ -2542,6 +2542,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { computePipeRouting, analyzePipeHydraulics, comparePipeTopologies, buildPipeBOM } from './pipe-plan.js';
 
 /* ================= helpers ================= */
 const $ = s => document.querySelector(s);
@@ -2563,7 +2564,7 @@ function rng(seed) { let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0
 function areaThai(m2) { const rai = Math.floor(m2 / 1600), ngan = Math.floor((m2 - rai * 1600) / 400), wa = Math.round((m2 - rai * 1600 - ngan * 400) / 4); return `${rai} ไร่ ${ngan} งาน ${wa} ตร.วา`; }
 
 /* ================= state ================= */
-const DEF = { inset: 0.5, ridgeW: null, ridgeH: 0.16, subSide: 'left', pumpLL: null, mech: 'small', canopy: 'mid', rowSp: 1.0, plantSp: 0.8, emSp: 0.3, emQ: 1.5, pumpQ: 10, eff: 90, soil: 'lsand', harvest: 300,
+const DEF = { inset: 0.5, ridgeW: null, ridgeH: 0.16, subSide: 'left', mainPE: null, subPE: null, pumpLL: null, mech: 'small', canopy: 'mid', rowSp: 1.0, plantSp: 0.8, emSp: 0.3, emQ: 1.5, pumpQ: 10, eff: 90, soil: 'lsand', harvest: 300,
   plantDate: isoOf(Date.now() - 115 * DAY), maxAcc: 15, minDist: 2, startHour: 6, trigger: 50, rainWait: 3, rowDir: 'best', rowAng: 0, tapeMax: 120, tape: 'std', ymax: 6 };
 let S = { pts: [], hpts: [], closed: false, set: { ...DEF }, mode: 'auto', step: 1 };
 try { const s = JSON.parse(localStorage.getItem('raidrop-v1')); if (s && s.set) { S = { ...S, ...s, set: { ...DEF, ...s.set } }; } } catch (e) {}
@@ -2762,17 +2763,31 @@ function computeLayout() {
     z.unif = st.tape === 'pc' ? 0.97 : clamp(1 - 0.03 * z.dz, 0.7, 0.98); });
   const tape = rows.reduce((a, r) => a + r.len, 0), em = rows.reduce((a, r) => a + r.em, 0);
   const plants = rows.reduce((a, r) => a + r.segs.reduce((b, g) => b + Math.floor(g.len / st.plantSp) + 1, 0), 0);
-  const right = st.subSide === 'right', sub = rows.map(r => [right ? r.segs[r.segs.length - 1].x2 + 0.4 : r.segs[0].x1 - 0.4, r.y]);
-  let subLen = 0; for (let i = 1; i < sub.length; i++) subLen += dist(sub[i], sub[i - 1]);
-  let pump = sub.length ? [sub[0][0] + (right ? 9 : -9), sub[0][1] - 7] : [-9, -7];
+  const subSide = st.subSide || 'left';
+  let pump = [-9, -7];
+  if (rows.length) {
+    const r0 = rows[0];
+    if (subSide === 'right') pump = [r0.segs[r0.segs.length - 1].x2 + 9.4, r0.y - 7];
+    else if (subSide === 'center') {
+      let rxMin = Infinity, rxMax = -Infinity;
+      rows.forEach(r => r.segs.forEach(g => { if (g.x1 < rxMin) rxMin = g.x1; if (g.x2 > rxMax) rxMax = g.x2; }));
+      pump = [(rxMin + rxMax) / 2 - 4, r0.y - 10];
+    } else pump = [r0.segs[0].x1 - 9.4, r0.y - 7];
+  }
   if (st.pumpLL) { const px = (st.pumpLL.lon - P.lon0) * P.kx, py = (st.pumpLL.lat - P.lat0) * P.ky; pump = [px * c - py * s - minX, px * s + py * c - minY]; }
-  const mainLen = sub.length ? Math.abs(sub[0][0] - pump[0]) + Math.abs(sub[0][1] - pump[1]) + 4 : 0;
+  const zAt = (x, y) => gridAt(G, x, y);
+  const pipe = computePipeRouting({ rows, zones, pump, subSide, zAt });
+  const hyd = analyzePipeHydraulics({
+    routing: pipe, rows, zones, pump, set: st, zAt,
+    mainOverrideMm: st.mainPE || null, subOverrideMm: st.subPE || null
+  });
+  const sub = pipe.sub, subLen = pipe.subLen, mainLen = pipe.mainLen;
   const cropArea = tape * st.rowSp;
   const unif = zones.reduce((a, z) => a + z.unif * z.area, 0) / Math.max(1, cropArea);
-  const zPump = gridAt(G, pump[0], pump[1]);
+  const zPump = zAt(pump[0], pump[1]);
   const lift = Math.max(0, zmax - zmin - zPump);
-  const head = lift + (st.tape === 'pc' ? 12 : 8) + 3 + (mainLen + subLen) * 0.02;
-  L = { poly: rp, W, H, rows, zones, tape, em, plants, sub, subLen, pump, mainLen, area: polyArea(poly), perim: polyPerim(poly),
+  const head = hyd.pumpBar > 0 ? hyd.pumpBar * 10.2 : lift + (st.tape === 'pc' ? 12 : 8) + 3 + (mainLen + subLen) * 0.02;
+  L = { poly: rp, W, H, rows, zones, tape, em, plants, sub, subLen, pump, mainLen, pipe, hyd, area: polyArea(poly), perim: polyPerim(poly),
     cropArea, flowAll: em * st.emQ, appRate: st.emQ / (st.emSp * st.rowSp), lat0: P.lat0, lon0: P.lon0, verts: poly.length, ang,
     G, elevOK, measured: lvlMode, nElev: E.length, dz: zmax - zmin, zBase: zmin, slopeRow: ns ? sdx / ns * 100 : 0, slopeAcross: ns ? sdy / ns * 100 : 0,
     slopeAll: slopeAll * 100, unif, head, lift, rowA, rowAz: angToAz(ang), tf: { c, s, minX, minY, kx: P.kx, ky: P.ky, lat0: P.lat0, lon0: P.lon0 } };
@@ -3491,11 +3506,19 @@ function build3D() {
   R.wet = L.zones.map(() => 0); R.wetShown = L.zones.map(() => -1);
   paintRidges(true);
   // connectors, submain, takeoffs
-  L.rows.forEach((r, ri) => { if (ri % R.rowStep) return; for (let k = 1; k < r.segs.length; k++) groundPipe(g, [r.segs[k - 1].x2, r.y - tOff], [r.segs[k].x1, r.y - tOff], 0.01, '#15191d', 0.05); });
-  for (let i = 1; i < L.sub.length; i++) groundPipe(g, L.sub[i - 1], L.sub[i], 0.045, PIPE, 0.05);
+  const pipeData = L.pipe, subPts = pipeData && pipeData.sub ? pipeData.sub : L.sub;
+  if (st.subSide !== 'center') {
+    L.rows.forEach((r, ri) => { if (ri % R.rowStep) return; for (let k = 1; k < r.segs.length; k++) groundPipe(g, [r.segs[k - 1].x2, r.y - tOff], [r.segs[k].x1, r.y - tOff], 0.01, '#15191d', 0.05); });
+  }
+  for (let i = 1; i < subPts.length; i++) groundPipe(g, subPts[i - 1], subPts[i], 0.045, PIPE, 0.05);
   const tkM = STD({ color: '#15191d', roughness: 0.4 });
-  const rgt = st.subSide === 'right', tEnd = r => rgt ? r.segs[r.segs.length - 1].x2 : r.segs[0].x1, sX = r => tEnd(r) + (rgt ? 0.4 : -0.4);
-  L.rows.forEach((r, ri) => ri % R.rowStep ? 0 : pipe(g, V(sX(r), hz(sX(r), r.y) + 0.05, -r.y), V(tEnd(r), hz(tEnd(r), r.y) + tY, -(r.y - tOff)), 0.01, null, tkM));
+  const takeoffs = pipeData && pipeData.takeoffs ? pipeData.takeoffs : [];
+  takeoffs.forEach(tk => {
+    if (tk.rowIdx % R.rowStep) return;
+    const d = Math.hypot(tk.tx - tk.sx, tk.ty - tk.sy);
+    if (d > 3) groundPipe(g, [tk.sx, tk.sy], [tk.tx, tk.ty - tOff], 0.01, '#15191d', 0.05);
+    else pipe(g, V(tk.sx, hz(tk.sx, tk.sy) + 0.05, -tk.sy), V(tk.tx, hz(tk.tx, tk.ty) + tY, -(tk.ty - tOff)), 0.01, null, tkM);
+  });
   // pond + pump house + fertiliser tank
   const [px, py] = L.pump, ph = hz(px, py), th = hz(px - 4, py);
   const pc = [px - 16, py + 2], pch = Math.min(hz(pc[0], pc[1]), hz(pc[0] - 6, pc[1]), hz(pc[0] + 6, pc[1])) + 0.05;
@@ -3514,18 +3537,44 @@ function build3D() {
   pipe(g, V(px - 4, th + 1.4, -py), V(px - 4, th + 0.15, -py), 0.05, PIPE);
   groundPipe(g, [px - 4, py], [px - 1.2, py], 0.05, PIPE, 0.15);
   groundPipe(g, [px + 1.2, py], [px + 2, py], 0.07, PIPE, 0.15);
-  if (L.sub.length) { const s0 = L.sub[0]; groundPipe(g, [px + 2, py], [s0[0], py], 0.06, PIPE, 0.06); groundPipe(g, [s0[0], py], s0, 0.06, PIPE, 0.06); }
+  const entryIdx = pipeData && Number.isInteger(pipeData.entryIdx) ? clamp(pipeData.entryIdx, 0, Math.max(0, subPts.length - 1)) : 0;
+  const mainPath = pipeData && Array.isArray(pipeData.mainPath) ? pipeData.mainPath : null;
+  const mainRenderPts = mainPath && mainPath.length >= 2
+    ? [[px + 2, py], ...mainPath.slice(1)]
+    : (mainPath && mainPath.length === 1
+      ? [[px + 2, py], mainPath[0]]
+      : (subPts.length ? [[px + 2, py], [subPts[entryIdx][0], py], subPts[entryIdx]] : []));
+  for (let i = 1; i < mainRenderPts.length; i++) groundPipe(g, mainRenderPts[i - 1], mainRenderPts[i], 0.06, PIPE, 0.06);
   // zone valves + flags
   R.flags = []; R.valves = [];
   const zStep = Math.max(1, Math.ceil(L.zones.length / 60));
-  L.zones.forEach(z => {
-    if (z.id % zStep) return;
-    const r = L.rows[z.rows[0]]; const x = sX(r), y = r.y - st.rowSp / 2, h = hz(x, y);
+  const zValves = pipeData && pipeData.zoneValves && pipeData.zoneValves.length
+    ? pipeData.zoneValves
+    : L.zones.map(z => { const r = L.rows[z.rows[0]]; return r && subPts[z.rows[0]] ? { zoneId: z.id, x: subPts[z.rows[0]][0], y: r.y } : null; }).filter(Boolean);
+  const flagDir = st.subSide === 'right' ? 1 : -1;
+  zValves.forEach(zv => {
+    if (zv.zoneId % zStep) return;
+    const x = zv.x, y = zv.y, h = hz(x, y);
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 0.4), STD({ color: '#3a3f44' })); box.position.set(x, h + 0.05, -y); g.add(box);
-    const v = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.3, 14), STD({ color: '#d03a2c', roughness: 0.4 })); v.position.set(x, h + 0.35, -y); v.castShadow = true; g.add(v); R.valves[z.id] = v;
-    pipe(g, V(x - 1.2, h, -y), V(x - 1.2, h + 2.2, -y), 0.025, '#cfcabd');
-    const fl = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.55, 0.02), STD({ color: ZC[z.id % ZC.length], roughness: 0.7, side: THREE.DoubleSide })); fl.position.set(x - 0.75, h + 1.9, -y); fl.userData.h = h; fl.castShadow = true; g.add(fl); R.flags[z.id] = fl;
+    const v = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.3, 14), STD({ color: '#d03a2c', roughness: 0.4 })); v.position.set(x, h + 0.35, -y); v.castShadow = true; g.add(v); R.valves[zv.zoneId] = v;
+    const pxFlag = st.subSide === 'center' ? x + 0.35 : x + flagDir * 1.2;
+    const fxFlag = st.subSide === 'center' ? x + 0.8 : x + flagDir * 0.75;
+    pipe(g, V(pxFlag, h, -y), V(pxFlag, h + 2.2, -y), 0.025, '#cfcabd');
+    const fl = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.55, 0.02), STD({ color: ZC[zv.zoneId % ZC.length], roughness: 0.7, side: THREE.DoubleSide })); fl.position.set(fxFlag, h + 1.9, -y); fl.userData.h = h; fl.castShadow = true; g.add(fl); R.flags[zv.zoneId] = fl;
   });
+  // air-release valve marker at highest pipe point
+  if (pipeData && pipeData.airValve && isFinite(pipeData.airValve.x) && isFinite(pipeData.airValve.y)) {
+    const av = pipeData.airValve;
+    const nearV = zValves.some(zv => Math.hypot(zv.x - av.x, zv.y - av.y) < 0.4);
+    const ax = av.x + (nearV ? 0.32 : 0), ay = av.y, ah = hz(ax, ay);
+    const avSilver = STD({ color: '#cfd8e0', roughness: 0.3, metalness: 0.65 });
+    const avBlue = STD({ color: '#1d78d8', roughness: 0.35, metalness: 0.2 });
+    pipe(g, V(ax, ah + 0.05, -ay), V(ax, ah + 0.55, -ay), 0.035, null, avSilver);
+    const avBody = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.24, 14), avBlue);
+    avBody.position.set(ax, ah + 0.64, -ay); avBody.castShadow = true; g.add(avBody);
+    const avCap = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 8), avSilver);
+    avCap.scale.set(1, 0.65, 1); avCap.position.set(ax, ah + 0.77, -ay); avCap.castShadow = true; g.add(avCap);
+  }
   // surroundings: trees, eucalyptus line, grass tufts
   const rr = rng(hash(String(L.lat0.toFixed(4)))), avoid = (x, y, d) => dist([x, y], [px, py]) < d || dist([x, y], pc) < 10;
   const nearPoly = (x, y, d) => { for (let i = 0; i < L.poly.length; i++) if (segDist([x, y], L.poly[i], L.poly[(i + 1) % L.poly.length]) < d) return true; return false; };
@@ -3558,10 +3607,20 @@ function build3D() {
   // flow path: pond intake -> pump -> filter -> main -> submain -> each zone's valve and along its rows
   const pth = (a, b, off) => { const out = [], n = Math.max(1, Math.ceil(dist(a, b) / 1.5)); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n; out.push(V(x, hz(x, y) + off, -y)); } return out; };
   const common = [...pth([pc[0] + 6.5, pc[1] - 1], [px - 1.2, py], 0.1), ...pth([px + 1.2, py], [px + 2, py], 0.15)];
-  if (L.sub.length) common.push(...pth([px + 2, py], [L.sub[0][0], py], 0.08), ...pth([L.sub[0][0], py], L.sub[0], 0.08));
+  for (let i = 1; i < mainRenderPts.length; i++) common.push(...pth(mainRenderPts[i - 1], mainRenderPts[i], 0.08).slice(1));
+  const reverseFlow = entryIdx === subPts.length - 1 && subPts.length > 1;
   R.flowPaths = L.zones.map(z => {
-    const pts = common.slice(); const last = z.rows[z.rows.length - 1];
-    for (let i = 1; i <= last && i < L.sub.length; i++) pts.push(...pth(L.sub[i - 1], L.sub[i], 0.07).slice(1));
+    const pts = common.slice();
+    const validRows = z.rows.filter(idx => idx >= 0 && idx < subPts.length);
+    if (validRows.length) {
+      if (reverseFlow) {
+        const first = validRows[0];
+        for (let i = entryIdx - 1; i >= first; i--) pts.push(...pth(subPts[i + 1], subPts[i], 0.07).slice(1));
+      } else {
+        const last = validRows[validRows.length - 1];
+        for (let i = entryIdx + 1; i <= last; i++) pts.push(...pth(subPts[i - 1], subPts[i], 0.07).slice(1));
+      }
+    }
     const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
     return { pts, cum, len: cum[cum.length - 1] };
   });
@@ -5996,7 +6055,7 @@ const DSP = {
   ridgeH: { t: 'สูงร่อง', u: 'ซม.', min: 8, max: 50, step: 2, get: () => (S.set.ridgeH ?? 0.16) * 100, set: v => S.set.ridgeH = v / 100, hint: 'ความสูงสันร่องจากพื้นร่องน้ำ' },
   inset: { t: 'เว้นขอบ', u: 'ม.', min: 0, max: 15, step: 0.5, get: () => S.set.inset ?? 0.5, set: v => S.set.inset = v, hint: 'ระยะเว้นจากขอบแปลงถึงปลายร่อง (ทางรถ/ทางเดิน)' },
   rowAng: { t: 'แนวร่อง', u: '°', min: 0, max: 179, step: 1, get: () => Math.round(L ? L.rowAz : 0), set: v => { S.set.rowDir = 'custom'; S.set.rowAng = ((v % 180) + 180) % 180; }, hint: 'ทิศของแนวร่อง (0° = เหนือ–ใต้, 90° = ตะวันออก–ตะวันตก)' },
-  subSide: { t: 'ท่อย่อย', opt: [['left', 'ฝั่งซ้าย/ต้นร่อง'], ['right', 'ฝั่งขวา/ปลายร่อง']], get: () => S.set.subSide || 'left', set: v => S.set.subSide = v, hint: 'ท่อจ่ายน้ำเข้าเทปอยู่หัวร่องด้านไหน' },
+  subSide: { t: 'ท่อย่อย', opt: [['left', 'ฝั่งซ้าย'], ['center', 'พาดกลางแปลง'], ['right', 'ฝั่งขวา']], get: () => S.set.subSide || 'left', set: v => S.set.subSide = v, hint: 'ท่อรองประธานจ่ายน้ำเข้าเทป (พาดกลางแปลงช่วยลดความยาวเทปลงครึ่งหนึ่ง)' },
   pump: { t: 'ตำแหน่งปั๊ม', pick: true, hint: 'แตะ "ย้ายปั๊ม" แล้วแตะพื้นในภาพ 3D ตรงที่ตั้งปั๊มจริง' }
 };
 /* recommended values (sources in the note under each value) */
@@ -6010,8 +6069,36 @@ function dsRec(k) {
   if (k === 'ridgeW') { const r = Math.round(st.rowSp * 0.65 * 20) * 5; return { v: r, lo: Math.round(st.rowSp * 55), hi: Math.round(st.rowSp * 70), why: 'ฐานร่องราว 2/3 ของระยะร่อง เหลือร่องน้ำ/ทางเดินระหว่างร่อง (งานวิจัยใช้ร่องกว้าง 1 ม. ระยะร่อง 1.5 ม.)', src: [SRC.ku, SRC.rule] }; }
   if (k === 'inset') { const r = st.mech === 'tractor' ? 5 : st.mech === 'small' ? 3 : 1; return { v: r, lo: st.mech === 'tractor' ? 4 : 1, hi: st.mech === 'tractor' ? 6 : 3, why: st.mech === 'tractor' ? 'เผื่อที่ให้แทรกเตอร์เลี้ยวหัวแปลง' : st.mech === 'small' ? 'เผื่อที่ให้รถไถเดินตาม/รถเล็กกลับรถ' : 'เผื่อทางเดินรอบแปลง', src: [SRC.rule] }; }
   if (k === 'rowAng') { const b = L && L.rowA && L.rowA.best; return b ? { v: Math.round(b.th), lo: null, hi: null, why: `ยกร่องขวางความลาดเท ลดการชะหน้าดิน · แอปคำนวณแนวที่ดีที่สุดจากความลาด แดด และความยาวเทป: ${rowName(b.th)}`, src: [SRC.nstda] } : null; }
-  if (k === 'subSide' && L) { let lh = 0, rh = 0; L.rows.forEach(r => { lh += hz(r.segs[0].x1, r.y); rh += hz(r.segs[r.segs.length - 1].x2, r.y); }); const side = rh > lh + 0.1 * L.rows.length ? 'right' : 'left';
-    return { v: side, why: Math.abs(rh - lh) / L.rows.length < 0.1 ? 'พื้นสองฝั่งสูงพอ ๆ กัน เลือกฝั่งที่ใกล้ปั๊ม' : 'ให้ท่อย่อยอยู่ฝั่งที่สูงกว่า น้ำไหลลงตามร่อง แรงดันสม่ำเสมอ', src: [SRC.rule] }; }
+  if (k === 'subSide' && L && L.rows.length) {
+    const zAt = (x, y) => gridAt(L.G, x, y);
+    const cmp = L._topoCmp || (L._topoCmp = comparePipeTopologies({
+      rows: L.rows, zones: L.zones, pump: L.pump, set: st, zAt,
+      mainOverrideMm: st.mainPE || null, subOverrideMm: st.subPE || null
+    }));
+    let maxEdgeTape = 0, lh = 0, rh = 0;
+    L.rows.forEach(r => {
+      lh += zAt(r.segs[0].x1, r.y);
+      rh += zAt(r.segs[r.segs.length - 1].x2, r.y);
+      r.segs.forEach(g => { if (g.len > maxEdgeTape) maxEdgeTape = g.len; });
+    });
+    const tapeLim = st.tapeMax || 100;
+    if (maxEdgeTape > tapeLim || cmp.best === 'center') {
+      const cRun = cmp.options.center.routing.maxTapeRun;
+      const why = maxEdgeTape > tapeLim
+        ? `เทปยาวสุด ${f(maxEdgeTape, 0)} ม. เกินเกณฑ์ ${f(tapeLim, 0)} ม. — พาดท่อรองกลางแปลงลดความยาวเทปเหลือ ~${f(cRun, 0)} ม. แรงดันสม่ำเสมอกว่า`
+        : `พาดท่อรองกลางแปลงให้แรงดันสม่ำเสมอและเหมาะสมที่สุดสำหรับแปลงนี้ (เทปยาวสุด ~${f(cRun, 0)} ม.)`;
+      return { v: 'center', why, src: [SRC.sut] };
+    }
+    const side = cmp.best === 'right' ? 'right' : 'left';
+    const slopeSide = Math.abs(rh - lh) / L.rows.length >= 0.1;
+    return {
+      v: side,
+      why: slopeSide
+        ? 'ให้ท่อย่อยอยู่ฝั่งที่เหมาะสมกับความลาดเทและตำแหน่งปั๊ม น้ำไหลสม่ำเสมอ แรงดันอยู่ในเกณฑ์ดี'
+        : 'พื้นสองฝั่งสูงใกล้เคียงกัน วางฝั่งนี้ประหยัดท่อเมนและแรงดันสม่ำเสมอดี',
+      src: [SRC.sut]
+    };
+  }
   return null;
 }
 function dspOpen() {
@@ -6077,7 +6164,7 @@ $('#tDesign').addEventListener('click', dspOpen);
 $('#dspX').addEventListener('click', dspClose);
 $('#dspDim').addEventListener('click', () => { R.dimOn = !R.dimOn; $('#dspDim').classList.toggle('on', R.dimOn); R.dimOn ? buildDims() : clearDims(); });
 $('#dspMeas').addEventListener('click', () => { DS.measOn = !DS.measOn; DS.pumpPick = false; DS.meas = []; $('#dspMeas').classList.toggle('on', DS.measOn); drawMeas(); toast(DS.measOn ? 'แตะ 2 จุดบนพื้นเพื่อวัดระยะ' : 'ปิดการวัดระยะ'); });
-$('#dspReset').addEventListener('click', () => { if (!confirm('คืนค่าการออกแบบเป็นค่าเริ่มต้น?')) return; Object.assign(S.set, { rowSp: 1.0, plantSp: 0.8, emSp: 0.3, ridgeW: null, ridgeH: 0.16, inset: 0.5, subSide: 'left', pumpLL: null, rowDir: 'best' }); save(); R.keepCam = true; onLayoutChanged(); dspRender(); dspSum(); });
+$('#dspReset').addEventListener('click', () => { if (!confirm('คืนค่าการออกแบบเป็นค่าเริ่มต้น?')) return; Object.assign(S.set, { rowSp: 1.0, plantSp: 0.8, emSp: 0.3, ridgeW: null, ridgeH: 0.16, inset: 0.5, subSide: 'left', mainPE: null, subPE: null, pumpLL: null, rowDir: 'best' }); save(); R.keepCam = true; onLayoutChanged(); dspRender(); dspSum(); });
 $('#dspZoom').addEventListener('click', () => dspFocus(DS.k === 'rowAng' || DS.k === 'subSide' ? 'rowSp' : DS.k));
 /* labels */
 function dimLabel(text, size, bg, key) {
@@ -6101,8 +6188,13 @@ function buildDims() {
   [0, Math.floor(L.rows.length / 2), L.rows.length - 1].filter((v, i, a) => a.indexOf(v) === i).forEach(i => { const r = L.rows[i], gs = r.segs.reduce((a, b) => b.len > a.len ? b : a);
     const lb = dimLabel(`ร่องที่ ${i + 1} ยาว ${f(r.len, 1)} ม.`, big * 0.55, 'rgba(26,127,78,.92)', 'row'); lb.position.set((gs.x1 + gs.x2) / 2, hz((gs.x1 + gs.x2) / 2, r.y) + big * 0.5, -r.y); g.add(lb); });
   // 3) pump → field main pipe
-  if (L.sub.length) { const [px, py] = L.pump, s0 = L.sub[0]; g.add(dimLine([V(px, hz(px, py) + 0.4, -py), V(s0[0], hz(s0[0], py) + 0.4, -py), V(s0[0], hz(s0[0], s0[1]) + 0.4, -s0[1])], '#7fc4ff'));
-    const lb = dimLabel(`ท่อเมน ${f(L.mainLen, 1)} ม. · ท่อย่อย ${f(L.subLen, 1)} ม.`, big * 0.55, 'rgba(31,111,209,.92)', 'pipe'); lb.position.set((px + s0[0]) / 2, hz(px, py) + big * 0.6, -py); g.add(lb); }
+  if (L.sub.length) {
+    const mp = L.pipe && L.pipe.mainPath && L.pipe.mainPath.length >= 2 ? L.pipe.mainPath : [L.pump, [L.sub[0][0], L.pump[1]], L.sub[0]];
+    g.add(dimLine(mp.map(p => V(p[0], hz(p[0], p[1]) + 0.4, -p[1])), '#7fc4ff'));
+    const a = mp[0], b = mp[Math.min(1, mp.length - 1)], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    const lb = dimLabel(`ท่อเมน ${f(L.mainLen, 1)} ม. · ท่อย่อย ${f(L.subLen, 1)} ม.`, big * 0.55, 'rgba(31,111,209,.92)', 'pipe');
+    lb.position.set(mx, hz(mx, my) + big * 0.6, -my); g.add(lb);
+  }
   // 4) close-up callout: ridge spacing, ridge size, plant & emitter spacing, headland
   const mid = Math.floor(L.rows.length / 2), r0 = L.rows[Math.max(0, mid - 1)], r1 = L.rows[mid]; if (r0 && r1 && r0 !== r1) {
     const seg = r1.segs[0], rgt = st.subSide === 'right', xs = rgt ? r1.segs[r1.segs.length - 1].x2 - 4 : seg.x1 + 4, ytop = (r, x) => hz(x, r.y) + (st.ridgeH ?? 0.16) + 0.02;
