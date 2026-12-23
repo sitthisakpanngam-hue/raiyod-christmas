@@ -6513,7 +6513,15 @@ function drawPipeBlueprint(canvas, ctxOpts = {}) {
     ctx.restore();
   });
 
-  // 13. Zone valves (V1..Vn in crimson #c92631) with overlap prevention for 20+ zones
+  const labelPriority = (isSel, status, idx, len) => {
+    if (isSel) return 0;
+    if (status === 'bad') return 1;
+    if (status === 'warn') return 2;
+    if (idx === 0 || idx === len - 1) return 3;
+    return 4;
+  };
+
+  // 13. Zone valves (V1..Vn in crimson #c92631) with priority-ordered overlap prevention for 20+ zones
   const valvePts = [];
   const valves = routing.zoneValves || [];
   let minVGap = Infinity;
@@ -6523,13 +6531,13 @@ function drawPipeBlueprint(canvas, ctxOpts = {}) {
     if (g < minVGap) minVGap = g;
   }
   const fullValveBadges = minVGap >= 19 * k;
-  const labeledValveYs = [];
+  const valveLabelCandidates = [];
   valves.forEach((v, idx) => {
     const [cx, cy] = P(v.x, v.y);
     const zr = zResMap.get(v.zoneId);
+    const status = zr ? zr.status : 'ok';
     const isSel = selectedZone === v.zoneId;
-    const isBad = zr && zr.status === 'bad';
-    const isWarn = zr && zr.status === 'warn';
+    const isBad = status === 'bad';
     const r = fullValveBadges ? 8.2 * k : (isSel ? 7 * k : (crowded ? 3.8 * k : 5 * k));
     valvePts.push({ zoneId: v.zoneId, cx, cy, r: Math.max(r, 12) });
 
@@ -6553,18 +6561,31 @@ function drawPipeBlueprint(canvas, ctxOpts = {}) {
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(`V${v.zoneId + 1}`, cx, cy + 0.5);
     } else {
-      const mustLabel = isSel || idx === 0 || idx === valves.length - 1 || isBad || isWarn;
-      const tooClose = labeledValveYs.some(ly => Math.abs(ly - cy) < 15 * k);
-      if (mustLabel || !tooClose) {
-        labeledValveYs.push(cy);
-        const dir = routing.subSide === 'right' ? 1 : -1;
-        bpPill(ctx, `V${v.zoneId + 1}`, cx + dir * (r + 13 * k), cy, bounds, {
-          fs: 8.5 * k, color: '#ffffff', bg: isSel ? '#1d6fd1' : '#c92631', padX: 4 * k, padY: 1.5 * k
-        });
-      }
+      valveLabelCandidates.push({
+        v, idx, cx, cy, r, isSel,
+        prio: labelPriority(isSel, status, idx, valves.length)
+      });
     }
     ctx.restore();
   });
+  if (!fullValveBadges && valveLabelCandidates.length) {
+    valveLabelCandidates.sort((a, b) => (a.prio - b.prio) || (a.idx - b.idx));
+    const labeledValveYs = [];
+    const minValveLabelGap = 15 * k;
+    const vFs = 8.5 * k, vPadY = 1.5 * k, vPh = vFs + vPadY * 2 + 2;
+    const vBy = bounds.y + 5, vMaxBy = Math.max(vBy, bounds.y + bounds.h - vPh - 5);
+    const dir = routing.subSide === 'right' ? 1 : -1;
+    for (const c of valveLabelCandidates) {
+      const drawCy = clamp(c.cy - vPh / 2, vBy, vMaxBy) + vPh / 2;
+      if (labeledValveYs.some(ly => Math.abs(ly - drawCy) < minValveLabelGap)) continue;
+      labeledValveYs.push(drawCy);
+      ctx.save();
+      bpPill(ctx, `V${c.v.zoneId + 1}`, c.cx + dir * (c.r + 13 * k), c.cy, bounds, {
+        fs: vFs, color: '#ffffff', bg: c.isSel ? '#1d6fd1' : '#c92631', padX: 4 * k, padY: vPadY
+      });
+      ctx.restore();
+    }
+  }
 
   // 14. Air-release valve (#d97706 diamond)
   let pumpCanvasPt = null;
@@ -6628,10 +6649,10 @@ function drawPipeBlueprint(canvas, ctxOpts = {}) {
     ctx.restore();
   }
 
-  // 16. Zone hit-boxes & badges inside field (collision-aware for 1 and 20+ zones)
+  // 16. Zone hit-boxes & badges inside field (priority-ordered collision-aware for 1 and 20+ zones)
   const zoneBoxes = [];
   if (lay.zones.length && lay.rows.length) {
-    const labeledZoneYs = [];
+    const zoneBadgeCandidates = [];
     const subMidX = routing.sub && routing.sub.length ? routing.sub[Math.floor(routing.sub.length / 2)][0] : null;
     lay.zones.forEach((z, idx) => {
       if (!z.rows || !z.rows.length) return;
@@ -6650,36 +6671,48 @@ function drawPipeBlueprint(canvas, ctxOpts = {}) {
       if (!showZones) return;
 
       const zr = zResMap.get(z.id);
+      const status = zr ? zr.status : 'ok';
       const isSel = selectedZone === z.id;
-      const isAlert = zr && zr.status !== 'ok';
-      const mustShow = isSel || idx === 0 || idx === lay.zones.length - 1 || isAlert;
-      const tooClose = labeledZoneYs.some(ly => Math.abs(ly - cy) < 18 * k);
-      if (!mustShow && tooClose) return;
-      labeledZoneYs.push(cy);
-
-      const label = `Z${z.id + 1}`;
-      const fs = 10 * k;
-      ctx.save();
-      ctx.font = `700 ${fs}px "Prompt", sans-serif`;
-      const tw = ctx.measureText(label).width;
-      const dotR = 3.2 * k;
-      const pw = tw + dotR * 2 + 14 * k, ph = fs + 7 * k;
-      const px = clamp(cx - pw / 2, bounds.x + 5, bounds.x + bounds.w - pw - 5);
-      const py = clamp(cy - ph / 2, bounds.y + 5, bounds.y + bounds.h - ph - 5);
-      bpRoundRect(ctx, px, py, pw, ph, ph / 2);
-      ctx.fillStyle = isSel ? '#1d6fd1' : 'rgba(255,255,255,0.92)';
-      ctx.fill();
-      ctx.strokeStyle = isSel ? '#144a96' : ZC[z.id % ZC.length];
-      ctx.lineWidth = (isSel ? 1.8 : 1.2) * k;
-      ctx.stroke();
-      ctx.beginPath(); ctx.arc(px + 6 * k + dotR, py + ph / 2, dotR, 0, Math.PI * 2);
-      ctx.fillStyle = isSel ? '#ffd23f' : statusColor(zr ? zr.status : 'ok');
-      ctx.fill();
-      ctx.fillStyle = isSel ? '#ffffff' : '#18241c';
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText(label, px + 9 * k + dotR * 2, py + ph / 2 + 0.5);
-      ctx.restore();
+      zoneBadgeCandidates.push({
+        z, idx, cx, cy, status, isSel,
+        prio: labelPriority(isSel, status, idx, lay.zones.length)
+      });
     });
+
+    if (showZones && zoneBadgeCandidates.length) {
+      zoneBadgeCandidates.sort((a, b) => (a.prio - b.prio) || (a.idx - b.idx));
+      const labeledZoneYs = [];
+      const minZoneBadgeGap = 18 * k;
+      const fs = 10 * k, ph = fs + 7 * k;
+      const zBy = bounds.y + 5, zMaxBy = Math.max(zBy, bounds.y + bounds.h - ph - 5);
+      for (const c of zoneBadgeCandidates) {
+        const py = clamp(c.cy - ph / 2, zBy, zMaxBy);
+        const drawCy = py + ph / 2;
+        if (labeledZoneYs.some(ly => Math.abs(ly - drawCy) < minZoneBadgeGap)) continue;
+        labeledZoneYs.push(drawCy);
+
+        const label = `Z${c.z.id + 1}`;
+        ctx.save();
+        ctx.font = `700 ${fs}px "Prompt", sans-serif`;
+        const tw = ctx.measureText(label).width;
+        const dotR = 3.2 * k;
+        const pw = tw + dotR * 2 + 14 * k;
+        const px = clamp(c.cx - pw / 2, bounds.x + 5, Math.max(bounds.x + 5, bounds.x + bounds.w - pw - 5));
+        bpRoundRect(ctx, px, py, pw, ph, ph / 2);
+        ctx.fillStyle = c.isSel ? '#1d6fd1' : 'rgba(255,255,255,0.92)';
+        ctx.fill();
+        ctx.strokeStyle = c.isSel ? '#144a96' : ZC[c.z.id % ZC.length];
+        ctx.lineWidth = (c.isSel ? 1.8 : 1.2) * k;
+        ctx.stroke();
+        ctx.beginPath(); ctx.arc(px + 6 * k + dotR, py + ph / 2, dotR, 0, Math.PI * 2);
+        ctx.fillStyle = c.isSel ? '#ffd23f' : statusColor(c.status);
+        ctx.fill();
+        ctx.fillStyle = c.isSel ? '#ffffff' : '#18241c';
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(label, px + 9 * k + dotR * 2, py + ph / 2 + 0.5);
+        ctx.restore();
+      }
+    }
   }
 
   // 17. Top-left title & slope info badge
