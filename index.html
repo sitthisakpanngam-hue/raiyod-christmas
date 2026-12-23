@@ -106,6 +106,16 @@ body.arxr #view{background:transparent}
 .lvForm select,.lvForm input[type=text]{border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;background:var(--card);width:100%}
 .lvm{display:none;margin-top:8px}.lvm.on{display:block}
 .lvRes{margin-top:10px;padding:10px 12px;border-radius:12px;background:#eef4ec;font-weight:600;font-size:15px;min-height:20px}
+.seg4m{grid-template-columns:repeat(4,1fr);margin-top:10px}
+.seg4m button{font-size:12.5px;padding:9px 2px;line-height:1.25}
+@media (max-width:420px){.seg4m{grid-template-columns:repeat(2,1fr)}}
+.lvQual{margin:6px 0 8px;padding:8px 11px;border-radius:11px;font-size:12.5px;line-height:1.5;background:#eef4ec;color:#1f5b35}
+.lvQual b{display:block;font-size:13px;margin-bottom:2px}
+.lvQual.warn{background:#fff4e0;color:#7a4d0c}
+.lvQual.bad{background:#fde9e6;color:#8c2419}
+.lvQual.info{background:#eaf1fb;color:#1d5fa8}
+.lvLoopBox{margin-top:10px;padding:11px 12px;border-radius:12px;background:var(--paper);border:1px solid var(--line)}
+.lvLoopBox .sect{margin:0 0 6px}
 .clAng{position:absolute;left:50%;top:calc(50% + 50px);transform:translateX(-50%);background:rgba(10,20,14,.7);color:#fff;border-radius:14px;padding:8px 16px;font:700 28px 'IBM Plex Mono',monospace;z-index:3}
 .clHz{position:absolute;left:0;right:0;height:2px;background:rgba(255,210,63,.85);z-index:2;top:50%;pointer-events:none}
 .dzh{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px}.dzh .tag{margin-left:auto;white-space:nowrap}
@@ -962,10 +972,11 @@ header .mdot{border:1.5px solid #9e1722}
 
 /* Desktop navigation tabs inside crimson header */
 @media (min-width:921px){
+  header{padding:10px 14px;padding-top:calc(10px + var(--sat));gap:10px}
   .steps{background:rgba(48,4,8,.24);border:1px solid rgba(255,232,180,.22)}
-  .steps button{color:rgba(255,246,236,.9)}
-  .steps button:hover{background:rgba(255,255,255,.12);color:#fff}
-  .steps button.on{background:#fffefa;color:var(--xmas-red);box-shadow:0 3px 12px rgba(56,6,10,.24);font-weight:600}
+  .steps button,.steps button.done{color:rgba(255,246,236,.94);padding:8px 11px;gap:6px}
+  .steps button:hover,.steps button.done:hover{background:rgba(255,255,255,.14);color:#fff}
+  .steps button.on,.steps button.done.on{background:#fffefa;color:var(--xmas-red);box-shadow:0 3px 12px rgba(56,6,10,.24);font-weight:600}
   .steps button.on .ic{color:var(--xmas-red)}
   .steps button.mid .midc{background:linear-gradient(135deg,#4ba3ff 0%,#1b6ed6 100%);box-shadow:0 2px 8px rgba(20,80,170,.35)}
 }
@@ -2211,11 +2222,48 @@ svg.leaflet-image-layer.leaflet-interactive path {
       </div>
       <div class="card" id="lvlCard">
         <h3 style="display:flex;align-items:center;gap:8px">📏 วัดระดับพื้นจริง <span class="tag" id="lvlTag" style="margin-left:auto">ยังไม่มี</span></h3>
-        <p class="small" style="margin:4px 0 8px">ความสูงจากดาวเทียม/DEM หยาบ (±2–5 ม.) วัดจริงด้วย <b>สายยางระดับน้ำ</b> หรือ <b>กล้องมือถือ</b> อย่างน้อย 3 จุด แล้วระบบจะใช้ค่าจริงสร้างพื้น 3D คำนวณความลาด แรงดัน และโซนให้ใหม่</p>
+        <p class="small" style="margin:4px 0 8px">ความสูงจากดาวเทียม/DEM หยาบ (±2–5 ม.) วัดจริงด้วย <b>เลเซอร์ 360°/กล้องระดับ</b>, <b>สายยางระดับน้ำ</b>, <b>กล้องวัดมุมไป–กลับ A↔B</b> หรือ <b>นำเข้าไฟล์ XYZ (โดรน/RTK/LiDAR)</b> อย่างน้อย 3 จุด (แนะนำ 5 จุด: 4 มุม + กลางแปลง)</p>
+        <div id="lvlQuality" class="lvQual" style="display:none"></div>
         <div id="lvlList" class="lvlList"></div>
-        <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn primary sm" id="lvlTap">👆 แตะจุดบนภาพ 3D</button><button class="btn sm" id="lvlGPS">📍 ยืนตรงจุดนี้ (GPS)</button></div>
-        <details class="small" style="margin-top:10px"><summary><b>วิธีวัดด้วยสายยางระดับน้ำ</b> (แม่น ±1 ซม.)</summary>
-          <ol style="margin:6px 0 0;padding-left:18px;line-height:1.6"><li>สายยางใสยาว 20–30 ม. เติมน้ำเต็ม ไล่ฟองอากาศออก</li><li>คนที่ 1 ถือปลายสายตั้งตรงที่ <b>จุดที่รู้ระดับแล้ว</b> (จุดแรก = จุดอ้างอิง เช่น ข้างปั๊ม) วัดว่าระดับน้ำสูงจากพื้นกี่ ซม.</li><li>คนที่ 2 ถือปลายอีกข้างที่จุดใหม่ รอน้ำนิ่ง วัดระดับน้ำจากพื้นกี่ ซม.</li><li>ใส่ 2 ตัวเลขนี้ในแอป ระบบคำนวณให้ว่าสูง/ต่ำกว่ากี่ ซม.</li><li>วัดที่มุมแปลง หัว–ท้ายร่อง จุดสูงสุด จุดต่ำสุด และจุดที่น้ำขัง</li></ol></details>
+        <div class="row" style="flex-wrap:wrap;gap:8px">
+          <button class="btn primary sm" id="lvlTap">👆 แตะจุดบนภาพ 3D</button>
+          <button class="btn sm" id="lvlGPS">📍 ยืนตรงจุดนี้ (GPS)</button>
+          <button class="btn sm" id="lvlLoopBtn" style="display:none">🔄 ปิดรอบตรวจเช็ก</button>
+          <button class="btn sm" id="lvlImportBtn">⤓ นำเข้าจุด XYZ</button>
+          <input type="file" id="lvlFile" accept=".csv,.txt,.gpx,.kml" style="display:none">
+        </div>
+        <div id="lvlLoopBox" class="lvLoopBox" style="display:none">
+          <div class="sect">🔄 ปิดรอบตรวจเช็กความแม่นยำ (วัดจากจุดสุดท้ายกลับมาจุดอ้างอิง 0)</div>
+          <p class="small" style="margin:0 0 8px">วัดขาปิดรอบจาก <b id="lvlLoopFrom">จุดสุดท้าย</b> กลับมาที่ <b>จุดอ้างอิง (0)</b> เพื่อเช็กความคลาดเคลื่อนสะสม (ควร ≤ 3 ซม.)</p>
+          <div class="seg seg3" id="lvlLoopMode" style="margin:0 0 8px">
+            <button data-lpm="hose" class="on">💧 สายยาง</button>
+            <button data-lpm="laser">🎯 เลเซอร์/ระดับ</button>
+            <button data-lpm="manual">✏️ ใส่ค่าเอง</button>
+          </div>
+          <div id="lvlLoopHose" class="form">
+            <label>น้ำที่จุดสุดท้าย <span class="u">ซม.</span><input type="number" inputmode="decimal" id="lpA" step="0.5"></label>
+            <label>น้ำที่จุดอ้างอิง (0) <span class="u">ซม.</span><input type="number" inputmode="decimal" id="lpB" step="0.5"></label>
+          </div>
+          <div id="lvlLoopLaser" class="form" style="display:none">
+            <label>ไม้หลังจุดสุดท้าย BS <span class="u">ซม.</span><input type="number" inputmode="decimal" id="lpBS" step="0.5"></label>
+            <label>ไม้หน้าจุดอ้างอิง FS <span class="u">ซม.</span><input type="number" inputmode="decimal" id="lpFS" step="0.5"></label>
+          </div>
+          <div id="lvlLoopManual" class="form" style="display:none">
+            <label class="wide">ค่าคลาดเคลื่อนปิดรอบที่วัดได้ <span class="u">ซม. (เช่น +2.5 หรือ −3)</span><input type="number" inputmode="decimal" id="lpErr" step="0.5"></label>
+          </div>
+          <div id="lvlLoopRes" class="lvQual info" style="margin-top:8px">ใส่ค่าขาปิดรอบเพื่อตรวจสอบ</div>
+          <div class="row" style="gap:8px;margin-top:8px">
+            <button class="btn sm" id="lvlLoopClose">ปิด</button>
+            <button class="btn primary sm" id="lvlLoopAdj" style="flex:1;display:none">✨ เกลี่ยค่าคลาดเคลื่อนอัตโนมัติ</button>
+          </div>
+        </div>
+        <details class="small" style="margin-top:10px"><summary><b>คู่มือวัดความชันให้แม่นยำที่สุด</b> (±2 มม. – ±1 ซม.)</summary>
+          <ol style="margin:6px 0 0;padding-left:18px;line-height:1.65">
+            <li><b>🎯 เลเซอร์ 360° / กล้องระดับ (±2–5 มม. — แม่นสุด):</b> ตั้งกล้องจุดเดียวกลางแปลง อ่านค่าไม้หลัง (BS) ที่จุดอ้างอิงครั้งเดียว แอปจะจำค่า BS ไว้ให้ แล้วเดินอ่านไม้หน้า (FS) ที่ 4 มุม + กลางแปลง</li>
+            <li><b>💧 สายยางระดับน้ำ (±1 ซม. — งบประหยัด):</b> สายยางใส 20–30 ม. ไล่ฟองอากาศให้หมด วัดรอน้ำนิ่งทุกจุด แล้วใช้ปุ่ม <b>🔄 ปิดรอบตรวจเช็ก</b> กลับมาจุดอ้างอิง</li>
+            <li><b>📐 กล้องวัดมุมไป–กลับ A↔B:</b> เล็งขาไป A→B แล้วเดินสลับฝั่งเล็งขากลับ B→A แอปจะเฉลี่ยสูตร (A→B − B→A)/2 เพื่อหักล้างเซ็นเซอร์มือถือเพี้ยนอัตโนมัติ</li>
+            <li><b>⤓ นำเข้าจุด XYZ (โดรน/RTK/LiDAR):</b> รองรับไฟล์ <code>.csv</code>, <code>.txt</code> (Lat,Lon,Z หรือ UTM X,Y,Z), <code>.gpx</code> และ <code>.kml</code></li>
+          </ol></details>
       </div>
       <details class="card more" id="terrBox">
         <summary>ภูมิประเทศและแรงดันน้ำ <span class="tag" id="terrTag">—</span></summary>
@@ -2556,12 +2604,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <div class="sect" style="margin:10px 0 6px">วัดเทียบกับจุด</div>
       <select id="lvBase"></select>
       <div class="sect" style="margin:12px 0 6px">วิธีวัด</div>
-      <div class="seg seg3" id="lvMethod"><button data-lm="hose">💧 สายยาง</button><button data-lm="tilt">📐 กล้องวัดมุม</button><button data-lm="manual">✏️ ใส่ค่าเอง</button></div>
+      <div class="seg seg4m" id="lvMethod"><button data-lm="hose">💧 สายยาง</button><button data-lm="laser">🎯 เลเซอร์/ระดับ</button><button data-lm="tilt">📐 มุม A↔B</button><button data-lm="manual">✏️ ใส่เอง</button></div>
       <div class="lvm" data-lm="hose"><div class="form"><label>ระดับน้ำจากพื้น ที่จุดเทียบ <span class="u">ซม.</span><input type="number" inputmode="decimal" id="lvA" step="0.5"></label><label>ระดับน้ำจากพื้น ที่จุดนี้ <span class="u">ซม.</span><input type="number" inputmode="decimal" id="lvB" step="0.5"></label></div>
         <p class="small">ตัวอย่าง: จุดเทียบ 80 ซม. จุดนี้ 95 ซม. → พื้นตรงนี้ <b>ต่ำกว่า</b> 15 ซม. (น้ำอยู่ระดับเดียวกันเสมอ)</p></div>
-      <div class="lvm" data-lm="tilt"><div class="form"><label>ระยะห่างแนวราบ <span class="u">ม. (ตลับเมตร/ก้าว)</span><input type="number" inputmode="decimal" id="lvD" step="0.1"></label><label>ความสูงมือถือของคุณ <span class="u">ม.</span><input type="number" inputmode="decimal" id="lvEye" step="0.05" value="1.40"></label><label>ความสูงจุดที่เล็งบนไม้ของอีกคน <span class="u">ม.</span><input type="number" inputmode="decimal" id="lvMark" step="0.05" value="1.40"></label><label>มุมที่วัดได้ <span class="u">องศา (+ เงย / − ก้ม)</span><input type="number" inputmode="decimal" id="lvAng" step="0.1"></label></div>
-        <button class="btn sm" id="lvAim" style="width:100%">📐 เปิดกล้องเล็งวัดมุม</button>
-        <p class="small">คุณยืนที่ <b>จุดเทียบ</b> อีกคนถือไม้ตั้งตรงที่จุดนี้ ทำเครื่องหมายที่ไม้สูงเท่ามือถือ แล้วเล็งวงเป้าไปที่เครื่องหมาย · แม่นราว ±5–20 ซม. ยิ่งใกล้ยิ่งแม่น</p></div>
+      <div class="lvm" data-lm="laser"><div class="form"><label>ค่าไม้หลังจุดเทียบ (BS) <span class="u">ซม.</span><input type="number" inputmode="decimal" id="lvBS" step="0.5"></label><label>ค่าไม้หน้าจุดนี้ (FS) <span class="u">ซม.</span><input type="number" inputmode="decimal" id="lvFS" step="0.5"></label></div>
+        <p class="small">ตั้งเลเซอร์ 360° หรือกล้องระดับจุดเดียวกลางแปลง อ่านไม้หลังจุดอ้างอิง (BS) ครั้งเดียว แอปจะจำค่า BS ไว้ให้ เดินส่องจุดอื่นใส่แค่ FS · แม่น ±2–5 มม.</p></div>
+      <div class="lvm" data-lm="tilt"><div class="form"><label>ระยะห่างแนวราบ <span class="u">ม. (ตลับเมตร/ก้าว)</span><input type="number" inputmode="decimal" id="lvD" step="0.1"></label><label>ความสูงมือถือของคุณ <span class="u">ม.</span><input type="number" inputmode="decimal" id="lvEye" step="0.05" value="1.40"></label><label>ความสูงจุดที่เล็งบนไม้ <span class="u">ม.</span><input type="number" inputmode="decimal" id="lvMark" step="0.05" value="1.40"></label><label>มุมขาไป A→B <span class="u">องศา (+ เงย / − ก้ม)</span><input type="number" inputmode="decimal" id="lvAng" step="0.1"></label><label class="wide">มุมขากลับ B→A <span class="u">องศา (ไม่บังคับ — ใส่เพื่อหักล้างเซ็นเซอร์เพี้ยนอัตโนมัติ)</span><input type="number" inputmode="decimal" id="lvAngBack" step="0.1" placeholder="เดินสลับฝั่งเล็งกลับมาที่จุดเทียบ"></label></div>
+        <div class="row" style="gap:8px;margin-top:6px"><button class="btn sm" id="lvAim" style="flex:1">📐 เล็งขาไป A→B</button><button class="btn sm" id="lvAimBack" style="flex:1">🔄 เล็งขากลับ B→A</button></div>
+        <p class="small">เล็งขาไป A→B แล้วเดินสลับฝั่งเล็งขากลับ B→A แอปจะใช้สูตร <b>(A→B − B→A) ÷ 2</b> หักล้างความเพี้ยนของเซ็นเซอร์มือถือ/iPad อัตโนมัติ</p></div>
       <div class="lvm" data-lm="manual"><div class="form"><label class="wide">จุดนี้สูงกว่าจุดเทียบ <span class="u">ซม. (ต่ำกว่าใส่ลบ เช่น −12)</span><input type="number" inputmode="decimal" id="lvM" step="0.5"></label></div></div>
     </div>
     <label class="wide" style="display:block;margin-top:10px">ชื่อ/หมายเหตุ <input type="text" id="lvName" placeholder="เช่น มุมเหนือ, จุดน้ำขัง" style="width:100%"></label>
@@ -2597,6 +2647,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PE_TABLE, computePipeRouting, analyzePipeHydraulics, comparePipeTopologies, buildPipeBOM } from './pipe-plan.js';
+import { calcLaserBSFS, calcReciprocalTilt, evaluateLoopClosure, adjustLoopClosure, evaluatePointGeometry, parseElevationImport } from './slope-tools.js';
 
 /* ================= helpers ================= */
 const $ = s => document.querySelector(s);
@@ -4324,7 +4375,7 @@ function renderTerrain() {
   if (L.measured) { const sl = L.slopeAll; tips.unshift(sl < 1 ? `✅ ความลาด ${f(sl, 1)}% (ต่ำกว่า 1%) — ใช้เทปน้ำหยดธรรมดาได้` : sl <= 3 ? `ความลาด ${f(sl, 1)}% (1–3%) — ควรวางร่องตามแนวระดับ (ขวางความลาด)` : `<b>ความลาด ${f(sl, 1)}% (เกิน 3%)</b> — ควรใช้หัวหยดชดเชยแรงดัน (PC) และแบ่งโซนตามความสูง`); }
   if (!tips.length) tips.push('พื้นค่อนข้างสม่ำเสมอ ระบบน้ำหยดแบบเทปธรรมดาจ่ายน้ำได้สม่ำเสมอดี');
   $('#terrNote').className = 'note' + (st.tape !== 'pc' && maxZ > 2 ? ' warn' : '');
-  $('#terrNote').innerHTML = tips.join('<br>') + (L.measured ? `<br><span class="small">ความสูงจากจุดวัดระดับจริง ${L.nElev} จุด (สายยาง/กล้อง/AR) — แม่นกว่า DEM มาก</span>` : S.elevSrc === 'google' ? `<br><span class="small">ความสูงจาก Google Elevation API ${S.hpts.length} จุดทั่วแปลง (ความละเอียดตามข้อมูลของ Google ในพื้นที่นั้น) · <a href="#" id="reElev">ดึงใหม่</a></span>` : S.elevSrc === 'dem' ? '<br><span class="small">ความสูงจากแบบจำลองภูมิประเทศ (Copernicus DEM ~90 ม. ผ่าน Open-Meteo) เห็นแนวลาดใหญ่ แต่ไม่เห็นหลุมหรือคันเล็ก ๆ — วัดเพิ่มด้วย “⛰ วัดระดับกลางแปลง” ได้</span>' : '<br><span class="small">ความสูงจาก GPS มือถือคลาดเคลื่อนได้ 3–10 ม. ระบบเฉลี่ยหลายจุดให้เรียบ หากต้องการความแม่นยำ ควรวัดด้วยกล้องระดับหรือ RTK</span>');
+  $('#terrNote').innerHTML = tips.join('<br>') + (L.measured ? `<br><span class="small">ความสูงจากจุดวัดระดับจริง ${L.nElev} จุด (เลเซอร์/สายยาง/กล้องมุม A↔B/นำเข้า XYZ) — แม่นกว่า DEM มาก</span>` : S.elevSrc === 'google' ? `<br><span class="small">ความสูงจาก Google Elevation API ${S.hpts.length} จุดทั่วแปลง (ความละเอียดตามข้อมูลของ Google ในพื้นที่นั้น) · <a href="#" id="reElev">ดึงใหม่</a></span>` : S.elevSrc === 'dem' ? '<br><span class="small">ความสูงจากแบบจำลองภูมิประเทศ (Copernicus DEM ~90 ม. ผ่าน Open-Meteo) เห็นแนวลาดใหญ่ แต่ไม่เห็นหลุมหรือคันเล็ก ๆ — วัดเพิ่มด้วย “⛰ วัดระดับกลางแปลง” ได้</span>' : '<br><span class="small">ความสูงจาก GPS มือถือคลาดเคลื่อนได้ 3–10 ม. ระบบเฉลี่ยหลายจุดให้เรียบ หากต้องการความแม่นยำ ควรวัดด้วยกล้องระดับหรือ RTK</span>');
 }
 function hudPill() {
   const bits = [`${hm(SIM.t)}`];
@@ -5718,15 +5769,44 @@ function camXRgrow() {
   grp.scale.y = 0.001; X.scene.add(wrap); X.grow = { g: grp, t0: performance.now() };
 }
 /* ================= measured spot heights ================= */
-const LV = { edit: null, src: null, method: 'hose', tap: false };
+const LV = { edit: null, src: null, method: 'hose', tap: false, stationBS: '', loopMode: 'hose', loopEval: null, lastLoop: null };
 const cmTxt = dh => { const c = Math.round(dh * 100); return c === 0 ? '0 ซม.' : (c > 0 ? '+' : '−') + Math.abs(c) + ' ซม.'; };
+const lvEsc = s => String(s || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+function lvlGeom(P) {
+  if (!P || !P.length) return evaluatePointGeometry([]);
+  const xy = L
+    ? P.map(p => { const q = llToScene(p.lat, p.lon); return [q.x, q.y]; })
+    : (() => {
+        const lat0 = P[0].lat, lon0 = P[0].lon, ky = 111320, kx = 111320 * Math.cos(lat0 * RAD);
+        return P.map(p => [(p.lon - lon0) * kx, (p.lat - lat0) * ky]);
+      })();
+  return evaluatePointGeometry(xy);
+}
+function lvSrcLabel(p) {
+  if (p.src === 'tilt' && p.raw && p.raw.angBack !== '' && p.raw.angBack != null) return '📐 มุมไป–กลับ A↔B';
+  return { hose: '💧 สายยาง', laser: '🎯 เลเซอร์/ระดับ', tilt: '📐 กล้องวัดมุม', import: '📡 นำเข้า XYZ', manual: '✏️ ใส่เอง', ar: '🟢 AR', ref: 'ระดับ 0' }[p.src] || '';
+}
 function renderLvl() {
   const el = $('#lvlList'); if (!el) return; const P = S.lvl || [];
-  el.innerHTML = P.length ? P.map((p, i) => `<button class="lv" data-lv="${i}"><b class="n${i ? '' : ' ref'}">${i ? 'ป' + i : 'อ้าง'}</b><span>${p.name || (i ? 'จุดที่ ' + i : 'จุดอ้างอิง')}<br><small>${{ hose: '💧 สายยาง', tilt: '📐 กล้องวัดมุม', manual: '✏️ ใส่เอง', ar: '🟢 AR', ref: 'ระดับ 0' }[p.src] || ''}${p.base != null && i ? ' · เทียบ ' + (p.base ? 'ป' + p.base : 'อ้าง') : ''}</small></span><span class="dh">${i ? cmTxt(p.dh) : '0'}</span></button>`).join('')
-    : '<div class="small" style="color:var(--muted)">ยังไม่มีจุดวัด — เริ่มจากจุดอ้างอิง (เช่น ข้างปั๊ม)</div>';
-  const t = $('#lvlTag'); t.className = 'tag' + (P.length >= 3 ? ' live' : P.length ? '' : ' off');
-  t.textContent = P.length >= 3 ? `ใช้ค่าจริง ${P.length} จุด` : P.length ? `${P.length} จุด (ต้อง ≥ 3)` : 'ยังไม่มี';
+  el.innerHTML = P.length ? P.map((p, i) => `<button class="lv" data-lv="${i}"><b class="n${i ? '' : ' ref'}">${i ? 'ป' + i : 'อ้าง'}</b><span>${lvEsc(p.name) || (i ? 'จุดที่ ' + i : 'จุดอ้างอิง')}<br><small>${lvSrcLabel(p)}${p.base != null && i ? ' · เทียบ ' + (p.base ? 'ป' + p.base : 'อ้าง') : ''}${p.loopAdjCm ? ' · เกลี่ย ' + (p.loopAdjCm > 0 ? '+' : '') + p.loopAdjCm + ' ซม.' : ''}</small></span><span class="dh">${i ? cmTxt(p.dh) : '0'}</span></button>`).join('')
+    : '<div class="small" style="color:var(--muted)">ยังไม่มีจุดวัด — เริ่มจากจุดอ้างอิง (เช่น ข้างปั๊ม) หรือกด “⤓ นำเข้าจุด XYZ”</div>';
+  const g = lvlGeom(P);
+  const qEl = $('#lvlQuality');
+  if (qEl) {
+    if (!P.length) { qEl.style.display = 'none'; }
+    else {
+      qEl.style.display = '';
+      qEl.className = 'lvQual' + (g.status === 'ok' ? '' : g.status === 'warn' ? ' warn' : g.status === 'bad' ? ' bad' : ' info');
+      const icon = g.status === 'ok' ? '🟢' : g.status === 'warn' ? '🟡' : g.status === 'bad' ? '⚠️' : 'ℹ️';
+      qEl.innerHTML = `<b>${icon} ${g.title}</b>${g.detail}${LV.lastLoop ? `<br><span style="opacity:.9">🔄 ${lvEsc(LV.lastLoop)}</span>` : ''}`;
+    }
+  }
+  const t = $('#lvlTag');
+  t.className = 'tag' + (P.length >= 3 && !g.collinear ? ' live' : P.length ? '' : ' off');
+  t.textContent = P.length >= 3 ? (g.collinear ? `⚠ เรียงเส้นตรง (${P.length} จุด)` : `ใช้ค่าจริง ${P.length} จุด`) : P.length ? `${P.length} จุด (ต้อง ≥ 3)` : 'ยังไม่มี';
   $('#lvlTap').classList.toggle('on', LV.tap); $('#lvlTap').textContent = LV.tap ? '✋ เลิกแตะ' : '👆 แตะจุดบนภาพ 3D';
+  const lb = $('#lvlLoopBtn'); if (lb) lb.style.display = P.length >= 3 ? '' : 'none';
+  if (P.length < 3 && $('#lvlLoopBox')) $('#lvlLoopBox').style.display = 'none';
 }
 $('#lvlList').addEventListener('click', e => { const b = e.target.closest('[data-lv]'); if (b) lvOpen(+b.dataset.lv); });
 $('#lvlTap').addEventListener('click', () => { if (!L) return toast('วัดแปลงก่อน'); dzClose(); LV.tap = !LV.tap; renderLvl(); if (LV.tap) { if (S.step !== 2) go(2); toast('แตะพื้นในภาพ 3D ตรงจุดที่วัดระดับ'); } });
@@ -5738,52 +5818,181 @@ $('#lvlGPS').addEventListener('click', () => {
     let sw = 0, la = 0, lo = 0, ac = 0; F.forEach(c => { const w = 1 / (c.accuracy * c.accuracy); sw += w; la += c.latitude * w; lo += c.longitude * w; ac += c.accuracy; });
     lvOpen(null, { lat: la / sw, lon: lo / sw, how: `GPS เฉลี่ย ${F.length} ค่า ±${f(ac / F.length / Math.sqrt(F.length / 3 + 1), 1)} ม.` }); }, 8000);
 });
+/* ---- closed-loop closure verification & automatic drift adjustment ---- */
+function lvLoopPerimeter(P) {
+  if (!P || P.length < 2) return L ? L.perim : 0;
+  let sum = 0;
+  for (let i = 0; i < P.length; i++) sum += geoDist(P[i], P[(i + 1) % P.length]);
+  return sum;
+}
+function lvLoopSetMode(m) {
+  LV.loopMode = m;
+  $$('#lvlLoopMode button').forEach(b => b.classList.toggle('on', b.dataset.lpm === m));
+  $('#lvlLoopHose').style.display = m === 'hose' ? '' : 'none';
+  $('#lvlLoopLaser').style.display = m === 'laser' ? '' : 'none';
+  $('#lvlLoopManual').style.display = m === 'manual' ? '' : 'none';
+  lvLoopCalc();
+}
+function lvLoopCalc() {
+  const P = S.lvl || [], resEl = $('#lvlLoopRes'), adjBtn = $('#lvlLoopAdj');
+  if (!resEl || P.length < 3) return;
+  const last = P[P.length - 1], n = id => parseFloat($('#' + id).value);
+  let closingDhM = null;
+  if (LV.loopMode === 'hose') {
+    const a = n('lpA'), b = n('lpB');
+    if (isFinite(a) && isFinite(b)) closingDhM = last.dh + (a - b) / 100;
+  } else if (LV.loopMode === 'laser') {
+    const r = calcLaserBSFS({ baseDhM: last.dh, bsCm: n('lpBS'), fsCm: n('lpFS') });
+    if (r) closingDhM = r.targetDhM;
+  } else {
+    const eCm = n('lpErr');
+    if (isFinite(eCm)) closingDhM = eCm / 100;
+  }
+  if (closingDhM == null) {
+    LV.loopEval = null;
+    resEl.className = 'lvQual info';
+    resEl.textContent = 'ใส่ค่าขาปิดรอบเพื่อตรวจสอบความคลาดเคลื่อนสะสม';
+    adjBtn.style.display = 'none';
+    return;
+  }
+  const ev = evaluateLoopClosure({ points: P, closingDhM, perimeterM: lvLoopPerimeter(P) });
+  LV.loopEval = ev;
+  resEl.className = 'lvQual' + (ev.status === 'ok' ? '' : ev.status === 'warn' ? ' warn' : ' bad');
+  const icon = ev.status === 'ok' ? '✅' : ev.status === 'warn' ? '🟡' : '❌';
+  resEl.innerHTML = `<b>${icon} ${ev.summary}</b>เกณฑ์แนะนำรอบนี้: ≤ ${f(ev.allowableCm, 1)} ซม. (ระยะรอบวง ~${f(lvLoopPerimeter(P), 0)} ม.)`;
+  adjBtn.style.display = ev.canAdjust && ev.absErrorCm >= 0.2 ? '' : 'none';
+}
+$('#lvlLoopBtn').addEventListener('click', () => {
+  const box = $('#lvlLoopBox'), P = S.lvl || [];
+  if (P.length < 3) return toast('ต้องมีอย่างน้อย 3 จุดก่อนปิดรอบ');
+  const show = box.style.display === 'none';
+  box.style.display = show ? '' : 'none';
+  if (show) {
+    const last = P[P.length - 1];
+    $('#lvlLoopFrom').textContent = `ป${P.length - 1}${last.name ? ' (' + last.name + ')' : ''} (${cmTxt(last.dh)})`;
+    ['lpA', 'lpB', 'lpBS', 'lpFS', 'lpErr'].forEach(id => { $('#' + id).value = ''; });
+    lvLoopSetMode(LV.method === 'laser' ? 'laser' : 'hose');
+  }
+});
+$('#lvlLoopMode').addEventListener('click', e => { const b = e.target.closest('[data-lpm]'); if (b) lvLoopSetMode(b.dataset.lpm); });
+['lpA', 'lpB', 'lpBS', 'lpFS', 'lpErr'].forEach(id => $('#' + id).addEventListener('input', lvLoopCalc));
+$('#lvlLoopClose').addEventListener('click', () => { $('#lvlLoopBox').style.display = 'none'; });
+$('#lvlLoopAdj').addEventListener('click', () => {
+  if (!LV.loopEval || !LV.loopEval.canAdjust) return;
+  S.lvl = adjustLoopClosure(S.lvl, LV.loopEval.errorM);
+  LV.lastLoop = `เกลี่ยปิดรอบแล้ว (เดิมคลาด ${LV.loopEval.errorCm >= 0 ? '+' : '−'}${f(LV.loopEval.absErrorCm, 1)} ซม.)`;
+  $('#lvlLoopBox').style.display = 'none';
+  save(); lvApply();
+  toast('เกลี่ยค่าคลาดเคลื่อนปิดรอบทุกจุดเรียบร้อยแล้ว');
+});
+/* ---- high-precision XYZ elevation import (CSV / TXT / GPX / KML) ---- */
+$('#lvlImportBtn').addEventListener('click', () => { $('#lvlFile').value = ''; $('#lvlFile').click(); });
+$('#lvlFile').addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  try {
+    const text = await file.text();
+    const uz = $('#utmZone') && $('#utmZone').value;
+    const utmZone = uz && uz !== 'auto' ? +uz : (L && L.lon0 >= 102 ? 48 : 47);
+    const res = parseElevationImport(text, { utmZone, utm2ll });
+    if (res.points.length < 3) {
+      return toast(`พบจุดความสูงที่ใช้ได้เพียง ${res.points.length} จุด (ต้อง ≥ 3 จุด) — รองรับ CSV/TXT (Lat,Lon,Z หรือ UTM X,Y,Z), GPX (<ele>) และ KML`);
+    }
+    if ((S.lvl || []).length && !confirm(`พบจุดความสูง ${res.points.length} จุด (${res.format.toUpperCase()} · ต่างระดับ ${f(res.dz, 2)} ม.) — แทนที่จุดวัดเดิม ${S.lvl.length} จุดหรือไม่?`)) return;
+    S.lvl = res.points;
+    LV.lastLoop = null;
+    save(); lvApply();
+    toast(`นำเข้า ${res.points.length} จุด (${res.format.toUpperCase()}) ต่างระดับ ${f(res.dz, 2)} ม.` + (res.skipped ? ` · ข้าม ${res.skipped} แถว` : ''));
+  } catch (err) {
+    toast('อ่านไฟล์ความสูงไม่สำเร็จ กรุณาตรวจสอบรูปแบบ CSV / GPX / KML');
+  }
+});
 function lvOpen(i, at) {
   LV.edit = i; LV.at = at || null; const P = S.lvl, p = i != null ? P[i] : null, isRef = i === 0 || (i == null && !P.length);
   $('#lvTitle').textContent = p ? (i ? `จุดวัดที่ ${i}` : 'จุดอ้างอิง') : isRef ? 'ตั้งจุดอ้างอิง (ระดับ 0)' : `จุดวัดใหม่ (ป${P.length})`;
   const ll = p || at; let where = '';
   if (ll && L) { const q = llToScene(ll.lat, ll.lon), w = pip(q.x, q.y, L.poly); where = `${at && at.how ? at.how + ' · ' : ''}${w ? 'ในแปลง' : 'นอกแปลง'} · ห่างปั๊ม ${f(Math.hypot(q.x - L.pump[0], q.y - L.pump[1]))} ม.`; }
   $('#lvWhere').textContent = where; $('#lvRefNote').style.display = isRef ? '' : 'none'; $('#lvMeas').style.display = isRef ? 'none' : '';
-  $('#lvBase').innerHTML = P.map((q, k) => k === i ? '' : `<option value="${k}">${k ? 'ป' + k : 'จุดอ้างอิง'} ${q.name ? '· ' + q.name : ''} (${k ? cmTxt(q.dh) : '0'})</option>`).join('');
-  if (p && p.base != null) $('#lvBase').value = p.base; else if (P.length) $('#lvBase').value = P.length - 1 === i ? 0 : P.length - 1;
-  LV.method = p && p.src && p.src !== 'ref' && p.src !== 'ar' ? p.src : 'hose'; lvMethod();
-  const r = (p && p.raw) || {}; $('#lvA').value = r.a ?? ''; $('#lvB').value = r.b ?? ''; $('#lvD').value = r.d ?? (ll && P.length ? lvDist(ll) : ''); $('#lvEye').value = r.eye ?? (S.ui && S.ui.cdEye) ?? 1.4; $('#lvMark').value = r.mark ?? (S.ui && S.ui.cdEye) ?? 1.4; $('#lvAng').value = r.ang ?? ''; $('#lvM').value = p && i ? Math.round((p.dh - (P[p.base] ? P[p.base].dh : 0)) * 1000) / 10 : '';
+  $('#lvBase').innerHTML = P.map((q, k) => k === i ? '' : `<option value="${k}">${k ? 'ป' + k : 'จุดอ้างอิง'} ${q.name ? '· ' + lvEsc(q.name) : ''} (${k ? cmTxt(q.dh) : '0'})</option>`).join('');
+  if (p && p.src && ['hose', 'laser', 'tilt', 'manual'].includes(p.src)) LV.method = p.src;
+  else if (!LV.method || !['hose', 'laser', 'tilt', 'manual'].includes(LV.method)) LV.method = 'hose';
+  if (p && p.base != null) $('#lvBase').value = p.base;
+  else if (P.length) $('#lvBase').value = LV.method === 'laser' ? 0 : (P.length - 1 === i ? 0 : P.length - 1);
+  lvMethod();
+  const r = (p && p.raw) || {};
+  $('#lvA').value = r.a ?? ''; $('#lvB').value = r.b ?? '';
+  $('#lvBS').value = r.bs ?? (LV.method === 'laser' && !p ? LV.stationBS : '');
+  $('#lvFS').value = r.fs ?? '';
+  $('#lvD').value = r.d ?? (ll && P.length ? lvDist(ll) : '');
+  $('#lvEye').value = r.eye ?? (S.ui && S.ui.cdEye) ?? 1.4;
+  $('#lvMark').value = r.mark ?? (S.ui && S.ui.cdEye) ?? 1.4;
+  $('#lvAng').value = r.ang ?? '';
+  $('#lvAngBack').value = r.angBack ?? '';
+  $('#lvM').value = p && i ? Math.round((p.dh - (P[p.base] ? P[p.base].dh : 0)) * 1000) / 10 : '';
   $('#lvName').value = p ? p.name || '' : ''; $('#lvDel').style.display = p ? '' : 'none';
   clearTimeout(LV.ct); $('#lvSheet').style.display = 'block'; requestAnimationFrame(() => $('#lvSheet').classList.add('on')); lvCalc();
 }
 function lvClose() { $('#lvSheet').classList.remove('on'); clearTimeout(LV.ct); LV.ct = setTimeout(() => { $('#lvSheet').style.display = 'none'; }, 250); }
 function lvDist(ll) { const b = S.lvl[+$('#lvBase').value || 0]; if (!b) return ''; const a = llToScene(ll.lat, ll.lon), c = llToScene(b.lat, b.lon); return f(Math.hypot(a.x - c.x, a.y - c.y), 1); }
-function lvMethod() { $$('#lvMethod button').forEach(b => b.classList.toggle('on', b.dataset.lm === LV.method)); $$('.lvm').forEach(d => d.classList.toggle('on', d.dataset.lm === LV.method)); lvCalc(); }
+function lvMethod() {
+  $$('#lvMethod button').forEach(b => b.classList.toggle('on', b.dataset.lm === LV.method));
+  $$('.lvm').forEach(d => d.classList.toggle('on', d.dataset.lm === LV.method));
+  if (LV.method === 'laser' && !$('#lvBS').value && LV.stationBS) $('#lvBS').value = LV.stationBS;
+  lvCalc();
+}
 $('#lvMethod').addEventListener('click', e => { const b = e.target.closest('[data-lm]'); if (b) { LV.method = b.dataset.lm; lvMethod(); } });
-['lvA', 'lvB', 'lvD', 'lvEye', 'lvMark', 'lvAng', 'lvM', 'lvBase'].forEach(id => $('#' + id).addEventListener('input', lvCalc));
+['lvA', 'lvB', 'lvBS', 'lvFS', 'lvD', 'lvEye', 'lvMark', 'lvAng', 'lvAngBack', 'lvM', 'lvBase'].forEach(id => $('#' + id).addEventListener('input', lvCalc));
 $('#lvBase').addEventListener('change', () => { const ll = LV.edit != null ? S.lvl[LV.edit] : LV.at; if (ll && LV.method === 'tilt') $('#lvD').value = lvDist(ll); lvCalc(); });
 /* returns the height of this point relative to the reference (m), or null */
 function lvCalc() {
   const P = S.lvl, isRef = LV.edit === 0 || (LV.edit == null && !P.length), out = $('#lvRes');
   if (isRef) { out.textContent = 'ระดับ 0 — จุดอื่นจะเทียบกับจุดนี้'; return 0; }
   const base = P[+$('#lvBase').value || 0], bdh = base ? base.dh : 0, n = id => parseFloat($('#' + id).value);
-  let rel = null;
-  if (LV.method === 'hose') { const a = n('lvA'), b = n('lvB'); if (isFinite(a) && isFinite(b)) rel = (a - b) / 100; }
-  else if (LV.method === 'tilt') { const d = n('lvD'), eye = n('lvEye'), mk = n('lvMark'), ang = n('lvAng'); if (isFinite(d) && isFinite(ang) && isFinite(eye) && isFinite(mk)) rel = d * Math.tan(ang * RAD) + eye - mk; }
-  else { const m = n('lvM'); if (isFinite(m)) rel = m / 100; }
+  let rel = null, extra = '';
+  if (LV.method === 'hose') {
+    const a = n('lvA'), b = n('lvB');
+    if (isFinite(a) && isFinite(b)) rel = (a - b) / 100;
+  } else if (LV.method === 'laser') {
+    const r = calcLaserBSFS({ baseDhM: bdh, bsCm: n('lvBS'), fsCm: n('lvFS') });
+    if (r) {
+      rel = r.relM;
+      extra = `<br><small style="color:#1f6a3a">🎯 ความสูงแนวเลเซอร์/กล้อง (HI) = ${f(r.hiM * 100, 1)} ซม. · เทียบจุดอ้างอิง</small>`;
+    }
+  } else if (LV.method === 'tilt') {
+    const backRaw = $('#lvAngBack').value.trim();
+    const r = calcReciprocalTilt({ distM: n('lvD'), angAB: n('lvAng'), angBA: backRaw === '' ? null : n('lvAngBack'), eyeM: n('lvEye'), markM: n('lvMark') });
+    if (r) {
+      rel = r.relM;
+      if (r.reciprocal) {
+        extra = `<br><small style="color:#1f6a3a">✓ วัดไป–กลับ A↔B · มุมจริง ${r.trueAngDeg >= 0 ? '+' : '−'}${f(Math.abs(r.trueAngDeg), 2)}° (ลาด ${f(Math.abs(r.slopePct), 2)}%) · หักล้างเซ็นเซอร์เพี้ยน ${r.sensorBiasDeg >= 0 ? '+' : '−'}${f(Math.abs(r.sensorBiasDeg), 2)}°</small>`;
+      } else if (r.warnFar) {
+        extra = `<br><small style="color:#b5651d">⚠ ไกลเกิน 30 ม. — มุมคลาด 0.5° = ${f(r.errHalfDegCm)} ซม. แนะนำใส่ <b>มุมขากลับ B→A</b> หรือแบ่งช่วงสั้นลง</small>`;
+      }
+    }
+  } else {
+    const m = n('lvM');
+    if (isFinite(m)) rel = m / 100;
+  }
   if (rel == null) { out.textContent = 'ใส่ค่าที่วัดได้'; return null; }
-  const dh = bdh + rel, far = LV.method === 'tilt' && n('lvD') > 30 ? '<br><small style="color:#b5651d">⚠ ไกลเกิน 30 ม. — มุมคลาด 0.5° = ' + f(n('lvD') * Math.tan(0.5 * RAD) * 100) + ' ซม. ควรวัดเป็นช่วงสั้น ๆ ต่อกัน</small>' : '';
-  out.innerHTML = `จุดนี้ <b>${rel >= 0 ? 'สูงกว่า' : 'ต่ำกว่า'}</b> จุดเทียบ ${Math.abs(Math.round(rel * 1000) / 10)} ซม. → เทียบจุดอ้างอิง <b>${cmTxt(dh)}</b>` + far;
+  const dh = bdh + rel;
+  out.innerHTML = `จุดนี้ <b>${rel >= 0 ? 'สูงกว่า' : 'ต่ำกว่า'}</b> จุดเทียบ ${Math.abs(Math.round(rel * 1000) / 10)} ซม. → เทียบจุดอ้างอิง <b>${cmTxt(dh)}</b>` + extra;
   return dh;
 }
 $('#lvSave').addEventListener('click', () => {
   const P = S.lvl, i = LV.edit, isRef = i === 0 || (i == null && !P.length), dh = lvCalc(); if (dh == null) return toast('ใส่ค่าที่วัดได้ก่อน');
   const ll = i != null ? P[i] : LV.at; if (!ll) return;
+  if (!isRef && LV.method === 'laser' && $('#lvBS').value.trim() !== '') LV.stationBS = $('#lvBS').value.trim();
   const rec = { lat: ll.lat, lon: ll.lon, dh, name: $('#lvName').value.trim(), src: isRef ? 'ref' : LV.method, base: isRef ? null : +$('#lvBase').value || 0, t: Date.now(),
-    raw: isRef ? null : { a: $('#lvA').value, b: $('#lvB').value, d: $('#lvD').value, eye: $('#lvEye').value, mark: $('#lvMark').value, ang: $('#lvAng').value } };
+    raw: isRef ? null : { a: $('#lvA').value, b: $('#lvB').value, bs: $('#lvBS').value, fs: $('#lvFS').value, d: $('#lvD').value, eye: $('#lvEye').value, mark: $('#lvMark').value, ang: $('#lvAng').value, angBack: $('#lvAngBack').value } };
   if (i != null) { const old = P[i].dh; P[i] = rec; if (i === 0) { /* moving the reference shifts nothing else */ } else { const delta = dh - old; P.forEach((q, k) => { if (k !== i && q.base === i) lvShift(k, delta); }); } }
   else P.push(rec);
+  LV.lastLoop = null;
   save(); lvClose(); lvApply();
   toast(isRef ? 'ตั้งจุดอ้างอิงแล้ว — วัดจุดต่อไปเทียบกับจุดนี้' : `บันทึกแล้ว ${cmTxt(dh)}` + (P.length < 3 ? ` · อีก ${3 - P.length} จุดจะเริ่มใช้ค่าจริง` : ''));
 });
 function lvShift(k, delta) { const P = S.lvl; P[k].dh += delta; P.forEach((q, j) => { if (j !== k && q.base === k) lvShift(j, delta); }); }
 $('#lvDel').addEventListener('click', () => { const i = LV.edit; if (i == null) return; if (i === 0 && S.lvl.length > 1 && !confirm('ลบจุดอ้างอิงจะลบทุกจุด — ยืนยัน?')) return;
   if (i === 0) S.lvl = []; else { S.lvl.splice(i, 1); S.lvl.forEach(q => { if (q.base === i) q.base = 0; else if (q.base > i) q.base--; }); }
+  LV.lastLoop = null;
   save(); lvClose(); lvApply(); });
 $('#lvSheet').addEventListener('click', e => { if (e.target.closest('[data-close]')) lvClose(); });
 function lvApply() { renderLvl(); if (S.closed) onLayoutChanged(); else lvMarkers(); }
@@ -5811,9 +6020,12 @@ function lvMarkers() {
     const ll = sceneToLL(hit.point.x, -hit.point.z); lvOpen(null, { ...ll, how: 'แตะบนภาพ 3D' });
   });
 }
-/* ---- clinometer: phone camera measures the vertical angle to a mark ---- */
-const CLN = {};
-$('#lvAim').addEventListener('click', () => {
+/* ---- clinometer: phone camera measures the vertical angle to a mark (supports A->B and B->A) ---- */
+const CLN = { target: '#lvAng' };
+function clOpen(targetSel, tipHtml) {
+  CLN.target = targetSel;
+  const info = $('#clino .arInfo');
+  if (info && tipHtml) info.innerHTML = tipHtml + '<br><small>ถือมือถือตั้งตรงแนวตั้ง ไม่เอียงซ้าย–ขวา</small>';
   if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().catch(() => {});
   CLN.buf = []; CLN.on = true; $('#clino').style.display = ''; $('#clAng').textContent = '—';
   CLN.h = e => { if (e.beta == null) return; const q = oriQuat({ a: e.alpha || 0, b: e.beta || 0, g: e.gamma || 0 }, new THREE.Quaternion()), el = Math.asin(clamp(qHeading(q).up, -1, 1)) / RAD;
@@ -5822,10 +6034,12 @@ $('#lvAim').addEventListener('click', () => {
     CLN.val = m; $('#clAng').textContent = `${m >= 0 ? '+' : ''}${m.toFixed(1)}°${sd > 0.4 ? ' ~' : ''}`; $('#clAng').style.color = sd > 0.4 ? '#ffd23f' : '#fff'; };
   window.addEventListener('deviceorientation', CLN.h);
   if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' } } }).then(st => { if (!CLN.on) return st.getTracks().forEach(t => t.stop()); CLN.st = st; $('#clVid').srcObject = st; $('#clVid').play().catch(() => {}); }).catch(() => {});
-});
+}
+$('#lvAim').addEventListener('click', () => clOpen('#lvAng', 'เล็ง <b>ขาไป A→B</b> ไปที่เครื่องหมายบนไม้ของอีกคน ถือนิ่ง ๆ'));
+$('#lvAimBack').addEventListener('click', () => clOpen('#lvAngBack', 'ยืนที่จุดใหม่ เล็ง <b>ขากลับ B→A</b> กลับมาที่เครื่องหมายจุดเทียบ'));
 function clStop() { CLN.on = false; window.removeEventListener('deviceorientation', CLN.h); if (CLN.st) CLN.st.getTracks().forEach(t => t.stop()); CLN.st = null; $('#clVid').srcObject = null; $('#clino').style.display = 'none'; }
 $('#clX').addEventListener('click', clStop);
-$('#clUse').addEventListener('click', () => { if (CLN.val == null) return; $('#lvAng').value = CLN.val.toFixed(1); clStop(); lvCalc(); });
+$('#clUse').addEventListener('click', () => { if (CLN.val == null) return; $(CLN.target || '#lvAng').value = CLN.val.toFixed(1); clStop(); lvCalc(); });
 /* ================= design panel: spacing, emitters, zones ================= */
 const WET = { sand: 0.30, lsand: 0.45, loam: 0.60, clay: 0.80 };          // wetted width (m) under a 1.5 L/h dripper, rule of thumb
 const INFIL = { sand: 25, lsand: 18, loam: 10, clay: 5 };                // basic infiltration (mm/h), rule of thumb
@@ -5865,7 +6079,8 @@ function dzStatus() {
   const zn = e.total <= 12 ? ['ok', `✓ ${f(e.total, 1)} ชม./วัน`] : e.total <= 20 ? ['warn', `${f(e.total, 1)} ชม./วัน`] : ['bad', 'ปั๊มเล็กไป'];
   const ws = L && L.hyd ? L.hyd.worstStatus : null;
   const pp = !ws ? ['info', '—'] : ws === 'ok' ? ['ok', '✓ แรงดันผ่าน'] : ws === 'warn' ? ['warn', 'ควรปรับท่อ'] : ['bad', 'แรงดันตกหรือเกิน'];
-  const lv = (S.lvl || []).length >= 3 ? ['ok', `✓ วัดจริง ${S.lvl.length} จุด`] : L && L.elevOK ? ['info', 'ใช้ค่า DEM'] : ['warn', 'ยังไม่มี'];
+  const lvG = lvlGeom(S.lvl || []);
+  const lv = (S.lvl || []).length >= 3 ? (lvG.collinear ? ['warn', 'จุดเรียงเส้นตรง'] : ['ok', `✓ วัดจริง ${S.lvl.length} จุด`]) : L && L.elevOK ? ['info', 'ใช้ค่า DEM'] : ['warn', 'ยังไม่มี'];
   const rw = L && L.rowA && L.rowA.best ? (Math.abs(((L.rowAz - L.rowA.best.th + 90) % 180 + 180) % 180 - 90) < 6 ? ['ok', '✓ ดีที่สุด'] : ['info', 'ยังไม่ดีที่สุด']) : ['info', '—'];
   return { e, sp, em, zn, pp, lv, rw };
 }
