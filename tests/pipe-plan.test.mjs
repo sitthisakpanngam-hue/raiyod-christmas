@@ -358,3 +358,45 @@ test('comparePipeTopologies picks nearest edge on short rows when pump is on rig
   assert.equal(cmp.best, 'right');
   assert.ok(cmp.options.right.bom.totalThb < cmp.options.left.bom.totalThb);
 });
+
+test('wide center-mode zones with warn or bad notes never advise placing a center submain', () => {
+  const rows = rectRows(240, 6);
+  const zones = rectZones(rows);
+  const set = { rowSp: 1.2, emSp: 0.3, emQ: 1.5, pumpQ: 12, tape: 'std', tapeMax: 100 };
+  const routing = computePipeRouting({ rows, zones, pump: [-10, 0], subSide: 'center', zAt: () => 0 });
+
+  // Case 1: warn due to half-width 120m > tapeMax 100m
+  const warnHyd = analyzePipeHydraulics({ routing, rows, zones, pump: [-10, 0], set, zAt: () => 0 });
+  assert.ok(warnHyd.zoneResults.some((z) => z.status === 'warn' || z.status === 'bad'));
+  for (const zr of warnHyd.zoneResults) {
+    assert.ok(zr.notes.length > 0);
+    for (const note of zr.notes) {
+      assert.equal(note.includes('วางท่อรองกลางแปลง'), false, `unexpected center advice in zone note: ${note}`);
+    }
+  }
+  for (const rec of warnHyd.recommendations) {
+    assert.equal(rec.includes('วางท่อรองกลางแปลง'), false, `unexpected center advice in recommendation: ${rec}`);
+  }
+
+  // Case 2: bad due to minBar < 0.4 (undersized pipe override) + tape > tapeMax
+  const badHyd = analyzePipeHydraulics({
+    routing,
+    rows,
+    zones,
+    pump: [-10, 0],
+    set,
+    zAt: () => 0,
+    mainOverrideMm: 20,
+    subOverrideMm: 16,
+  });
+  assert.equal(badHyd.worstStatus, 'bad');
+  assert.ok(badHyd.zoneResults.some((z) => z.status === 'bad' && z.minBar < 0.4));
+  for (const zr of badHyd.zoneResults) {
+    for (const note of zr.notes) {
+      assert.equal(note.includes('วางท่อรองกลางแปลง'), false, `unexpected center advice in bad zone note: ${note}`);
+    }
+  }
+  for (const rec of badHyd.recommendations) {
+    assert.equal(rec.includes('วางท่อรองกลางแปลง'), false, `unexpected center advice in bad recommendation: ${rec}`);
+  }
+});

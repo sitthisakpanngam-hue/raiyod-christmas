@@ -2818,16 +2818,7 @@ function computeLayout() {
   const tape = rows.reduce((a, r) => a + r.len, 0), em = rows.reduce((a, r) => a + r.em, 0);
   const plants = rows.reduce((a, r) => a + r.segs.reduce((b, g) => b + Math.floor(g.len / st.plantSp) + 1, 0), 0);
   const subSide = st.subSide || 'left';
-  let pump = [-9, -7];
-  if (rows.length) {
-    const r0 = rows[0];
-    if (subSide === 'right') pump = [r0.segs[r0.segs.length - 1].x2 + 9.4, r0.y - 7];
-    else if (subSide === 'center') {
-      let rxMin = Infinity, rxMax = -Infinity;
-      rows.forEach(r => r.segs.forEach(g => { if (g.x1 < rxMin) rxMin = g.x1; if (g.x2 > rxMax) rxMax = g.x2; }));
-      pump = [(rxMin + rxMax) / 2 - 4, r0.y - 10];
-    } else pump = [r0.segs[0].x1 - 9.4, r0.y - 7];
-  }
+  let pump = rows.length ? [rows[0].segs[0].x1 - 9.4, rows[0].y - 7] : [-9, -7];
   if (st.pumpLL) { const px = (st.pumpLL.lon - P.lon0) * P.kx, py = (st.pumpLL.lat - P.lat0) * P.ky; pump = [px * c - py * s - minX, px * s + py * c - minY]; }
   const zAt = (x, y) => gridAt(G, x, y);
   const pipe = computePipeRouting({ rows, zones, pump, subSide, zAt });
@@ -6105,9 +6096,12 @@ function dzRender() {
     }
   } else if (k === 'bom') {
     showApply = false; const ends = L.rows.reduce((a, r) => a + r.segs.length, 0);
+    const takeoffs = L.pipe?.takeoffs?.length ?? L.rows.length, endCaps = L.pipe?.endCaps ?? ends;
+    const mainLabel = L.hyd?.mainPE ? `ท่อเมน PE ${L.hyd.mainPE[0]} มม.` : 'ท่อเมน';
+    const subLabel = L.hyd?.subPE ? `ท่อย่อย PE ${L.hyd.subPE[0]} มม.` : 'ท่อย่อย PE/PVC';
     const items = [['เทปน้ำหยด', `ระยะหัว ${f(S.set.emSp * 100)} ซม. · ${f(S.set.emQ, 1)} ลิตร/ชม.${S.set.tape === 'pc' ? ' · ชดเชยแรงดัน' : ''}`, f(L.tape) + ' ม.', `≈ ${Math.ceil(L.tape / 1000)} ม้วน (1,000 ม.)`],
-      ['ท่อย่อย PE/PVC', 'จ่ายน้ำเข้าเทปทุกร่อง', f(L.subLen) + ' ม.', ''], ['ท่อเมน', 'จากปั๊มถึงท่อย่อย', f(L.mainLen) + ' ม.', ''],
-      ['ข้อต่อเทป (มินิวาล์ว)', '1 ตัวต่อร่อง', f(L.rows.length) + ' ตัว', ''], ['ตัวปิดปลายเทป', 'ปลายร่องทุกเส้น', f(ends) + ' ตัว', ''],
+      [subLabel, 'จ่ายน้ำเข้าเทปทุกร่อง', f(L.subLen) + ' ม.', ''], [mainLabel, 'จากปั๊มถึงท่อย่อย', f(L.mainLen) + ' ม.', ''],
+      ['ข้อต่อเทป (มินิวาล์ว)', '1 ตัวต่อเทป 1 เส้น', f(takeoffs) + ' ตัว', ''], ['ตัวปิดปลายเทป', 'ปลายเทปทุกเส้น', f(endCaps) + ' ตัว', ''],
       ['บอลวาล์ว/โซลินอยด์ประจำโซน', `${L.zones.length} โซน`, f(L.zones.length) + ' ตัว', ''], ['กรองน้ำ (ดิสก์/ตะแกรง 120 mesh)', `≥ ${f(S.set.pumpQ)} ลบ.ม./ชม.`, '1 ชุด', ''],
       ['ปั๊มน้ำ', `${f(S.set.pumpQ)} ลบ.ม./ชม. · แรงดัน ~${f(L.head, 0)} ม.`, '1 เครื่อง', ''], ['เกจวัดแรงดัน', 'ที่หัวโซน', '1–2 ตัว', '']];
     h += `<table class="dztbl"><tr><th>รายการ</th><th>จำนวน</th></tr>${items.map(([a, b, c, d2]) => `<tr><td><b>${a}</b><br><span class="small">${b}</span></td><td class="mono">${c}${d2 ? `<br><span class="small">${d2}</span>` : ''}</td></tr>`).join('')}</table>`
@@ -9218,7 +9212,9 @@ function hwBar(qLh, idMm, lenM) { const Q = qLh / 3.6e6, D = idMm / 1000; return
 const PE_PRICE = d => d === 63 ? 36 : d === 90 ? 100 : Math.round(36 * Math.pow(d / 63, 2.87));
 function sutBOM() {
   const zq = Math.max(...L.zones.map(z => z.flow)), pq = S.set.pumpQ * 1000, ends = L.rows.reduce((a, r) => a + r.segs.length, 0);
-  const sub = sutPE(zq), main = sutPE(Math.max(pq, zq)), mainV = sutPVC(Math.max(pq, zq));
+  const sub = L.hyd?.subPE || sutPE(zq), main = L.hyd?.mainPE || sutPE(Math.max(pq, zq)), mainV = L.hyd?.mainPVC || sutPVC(Math.max(pq, zq));
+  const takeoffs = L.pipe?.takeoffs?.length ?? L.rows.length, endCaps = L.pipe?.endCaps ?? ends;
+  const flushEnds = (L.pipe?.flushEnds?.length > 0 ? L.pipe.flushEnds.length : null) ?? L.zones.length;
   const big = main[0] >= 75, filt = main[0] >= 75 ? ['3 นิ้ว', 5000] : ['2 นิ้ว', 800], pump = S.set.pumpQ > 18 ? ['4–5 แรง (ไฟฟ้า)', 20000] : ['2 แรง (ไฟฟ้า)', 4500];
   const tape = Math.ceil(L.tape * 1.05), subM = Math.ceil(L.subLen * 1.05), mainM = Math.ceil(L.mainLen * 1.05);
   const it = [
@@ -9228,10 +9224,10 @@ function sutBOM() {
     [`ท่อรองประธาน PE ${sub[0]} มม.`, `จ่ายน้ำเข้าเทป · โซนใหญ่สุด ${f(zq / 1000, 1)} ลบ.ม./ชม.`, subM, 'ม.', PE_PRICE(sub[0])],
     [`สามทาง ${main[0]} มม.`, 'แยกท่อไปแต่ละโซน', Math.max(1, L.zones.length - 1), 'ตัว', big ? 500 : 220],
     [`บอลวาล์ว/วาล์วโซน ${sub[0]} มม.`, 'เปิด–ปิดทีละโซน (หรือโซลินอยด์ถ้าสั่งจากแอป)', L.zones.length, 'ตัว', sub[0] >= 75 ? 800 : 120],
-    [`ปิดปลายท่อ ${sub[0]} มม.`, 'ปลายท่อรองประธาน · เปิดล้างตะกอน', L.zones.length, 'ตัว', sub[0] >= 75 ? 250 : 110],
-    ['ข้อต่อสายน้ำหยด', '1 ตัวต่อเทป 1 เส้น', L.rows.length, 'ตัว', 8],
+    [`ปิดปลายท่อ ${sub[0]} มม.`, 'ปลายท่อรองประธาน · เปิดล้างตะกอน', flushEnds, 'ตัว', sub[0] >= 75 ? 250 : 110],
+    ['ข้อต่อสายน้ำหยด', '1 ตัวต่อเทป 1 เส้น', takeoffs, 'ตัว', 8],
     ['เทปน้ำหยด 16 มม. หนา 8–12 มิล', `หัวหยดทุก ${f(S.set.emSp * 100)} ซม. · ${f(S.set.emQ, 1)} ลิตร/ชม.`, tape, 'ม.', 1.6],
-    ['ตัวปิดปลายเทป', 'หรือพับปลายเทปแล้วรัด', ends, 'ตัว', 0],
+    ['ตัวปิดปลายเทป', 'หรือพับปลายเทปแล้วรัด', endCaps, 'ตัว', 0],
     ['เกจวัดแรงดัน', 'หน้า–หลังกรอง (แรงดันหน้าแปลง ≥ 1 บาร์)', 2, 'ตัว', 0],
     ['วาล์วไล่ลม', 'จุดสูงสุดของท่อเมน กันท่อแตก/เทปฉีก', 1, 'ตัว', 0],
   ];

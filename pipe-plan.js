@@ -569,14 +569,22 @@ export function analyzePipeHydraulics({
     }
     if (minBar < 0.4) {
       hasLowPressure = true;
-      notes.push('แรงดันปลายแถวต่ำกว่า 0.4 บาร์ น้ำออกไม่สม่ำเสมอ — เพิ่มขนาดท่อหรือวางท่อรองกลางแปลง');
+      notes.push(
+        route.subSide !== 'center'
+          ? 'แรงดันปลายแถวต่ำกว่า 0.4 บาร์ น้ำออกไม่สม่ำเสมอ — เพิ่มขนาดท่อหรือวางท่อรองกลางแปลง'
+          : 'แรงดันปลายแถวต่ำกว่า 0.4 บาร์ น้ำออกไม่สม่ำเสมอ — ควรเพิ่มขนาดท่อ แบ่งโซนย่อย หรือใช้เทปชดเชยแรงดัน (PC)'
+      );
     } else if (minBar < 0.6) {
       hasLowPressure = true;
       notes.push('แรงดันปลายแถวต่ำกว่า 0.6 บาร์ — ควรเพิ่มขนาดท่อหรือแบ่งโซนย่อย');
     }
     if (zoneMaxTapeRun > tapeMax) {
       hasTapeTooLong = true;
-      notes.push(`ความยาวเทป ${Math.round(zoneMaxTapeRun)} ม. เกินเกณฑ์ ${tapeMax} ม. — แนะนำวางท่อรองกลางแปลง`);
+      notes.push(
+        route.subSide !== 'center'
+          ? `ความยาวเทป ${Math.round(zoneMaxTapeRun)} ม. เกินเกณฑ์ ${tapeMax} ม. — แนะนำวางท่อรองกลางแปลง`
+          : `ความยาวเทป ${Math.round(zoneMaxTapeRun)} ม. เกินเกณฑ์ ${tapeMax} ม. — ควรใช้เทปชดเชยแรงดัน (PC) หรือแบ่งแนวท่อรองย่อยเพิ่ม`
+      );
     }
     if (notes.length === 0) {
       notes.push('แรงดันและระยะเทปอยู่ในเกณฑ์เหมาะสม');
