@@ -7,6 +7,10 @@ import {
   pickPE,
   pickPVC,
   computePipeRouting,
+  hwFrictionBar,
+  analyzePipeHydraulics,
+  comparePipeTopologies,
+  buildPipeBOM,
 } from '../pipe-plan.js';
 
 const rectRows = (w = 120, n = 6, rowSp = 1.2) =>
@@ -198,4 +202,159 @@ test('SUT PE/PVC tables, pePrice, pickPE, and pickPVC match index.html definitio
 
   assert.deepEqual(pickPVC(10000), ['2', 12464, 50.8]);
   assert.deepEqual(pickPVC(999999), ['6', 95464, 152.4]);
+});
+
+test('hwFrictionBar matches SUT reference (~0.18 bar per 100m at 3600 L/h in 40mm pipe) and lowers with multiple outlets', () => {
+  const single = hwFrictionBar(3600, 40 * 0.93, 100, 1);
+  const multi = hwFrictionBar(3600, 40 * 0.93, 100, 20);
+  assert.ok(single > 0.14 && single < 0.28, `got ${single}`);
+  assert.ok(multi < single * 0.5);
+  assert.equal(hwFrictionBar(0, 40, 100, 1), 0);
+  assert.equal(hwFrictionBar(3600, 0, 100, 1), 0);
+  assert.equal(hwFrictionBar(3600, 40, 0, 1), 0);
+});
+
+test('steep downhill slope triggers bad over-pressure status (>2.2 bar)', () => {
+  const rows = rectRows(80, 4);
+  const zones = rectZones(rows);
+  const set = { rowSp: 1.2, emSp: 0.3, emQ: 1.5, pumpQ: 10, tape: 'std', tapeMax: 100 };
+  const zAt = (x) => 20 - x * 0.25; // drops 20m downhill -> +1.96 bar gravity gain
+  const routing = computePipeRouting({ rows, zones, pump: [-5, 0], subSide: 'left', zAt });
+  const hyd = analyzePipeHydraulics({ routing, rows, zones, pump: [-5, 0], set, zAt });
+
+  assert.equal(hyd.worstStatus, 'bad');
+  assert.ok(hyd.worstMaxBar > 2.2);
+  assert.ok(hyd.recommendations.some((t) => /แรงดันเกิน|PC|ลดแรงดัน/.test(t)));
+});
+
+test('comparePipeTopologies recommends center when single-edge tape exceeds tapeMax', () => {
+  const rows = rectRows(150, 6);
+  const zones = rectZones(rows);
+  const set = { rowSp: 1.2, emSp: 0.3, emQ: 1.5, pumpQ: 12, tape: 'std', tapeMax: 90 };
+  const cmp = comparePipeTopologies({ rows, zones, pump: [-6, 0], set, zAt: () => 0 });
+
+  assert.equal(cmp.best, 'center');
+  assert.ok(cmp.options.center.routing.maxTapeRun <= 80);
+  assert.ok(cmp.options.center.hydraulics.worstMinBar > cmp.options.left.hydraulics.worstMinBar);
+});
+
+test('buildPipeBOM handles 1-zone and 20-zone fields cleanly with finite totals', () => {
+  const set = { rowSp: 1.2, emSp: 0.3, emQ: 1.5, pumpQ: 5, tape: 'std', tapeMax: 100 };
+
+  // 1-zone field
+  const rows1 = [
+    { y: 1, zone: 0, len: 60, em: 201, segs: [{ x1: 0, x2: 60, len: 60 }] },
+    { y: 2.2, zone: 0, len: 60, em: 201, segs: [{ x1: 0, x2: 60, len: 60 }] },
+  ];
+  const zones1 = [{ id: 0, rows: [0, 1], flow: 402 * 1.5, area: 144, zmin: 0, zmax: 0, dz: 0 }];
+  const routing1 = computePipeRouting({ rows: rows1, zones: zones1, pump: [-5, 0], subSide: 'left', zAt: () => 0 });
+  const hyd1 = analyzePipeHydraulics({ routing: routing1, rows: rows1, zones: zones1, pump: [-5, 0], set, zAt: () => 0 });
+  const bom1 = buildPipeBOM({ routing: routing1, hydraulics: hyd1, rows: rows1, zones: zones1, set });
+
+  assert.equal(hyd1.zoneResults.length, 1);
+  assert.ok(bom1.totalThb > 0 && Number.isFinite(bom1.perRaiThb) && bom1.rai > 0);
+  assert.ok(bom1.items.length >= 8);
+
+  // 20-zone field
+  const rows20 = Array.from({ length: 20 }, (_, i) => ({
+    y: 1 + i * 1.2, zone: i, len: 60, em: 201, segs: [{ x1: 0, x2: 60, len: 60 }],
+  }));
+  const zones20 = rows20.map((r, id) => ({ id, rows: [id], flow: r.em * 1.5, area: 72, zmin: 0, zmax: 0, dz: 0 }));
+  const routing20 = computePipeRouting({ rows: rows20, zones: zones20, pump: [-5, 0], subSide: 'left', zAt: () => 0 });
+  const hyd20 = analyzePipeHydraulics({ routing: routing20, rows: rows20, zones: zones20, pump: [-5, 0], set, zAt: () => 0 });
+  const bom20 = buildPipeBOM({ routing: routing20, hydraulics: hyd20, rows: rows20, zones: zones20, set });
+
+  assert.equal(hyd20.zoneResults.length, 20);
+  assert.ok(bom20.totalThb > 0 && Number.isFinite(bom20.perRaiThb));
+  assert.ok(bom20.totalThb > bom1.totalThb);
+});
+
+test('analyzePipeHydraulics stays finite on flat terrain or missing/NaN zAt', () => {
+  const rows = rectRows(80, 6);
+  const zones = rectZones(rows);
+  const set = { rowSp: 1.2, emSp: 0.3, emQ: 1.5, pumpQ: 10, tape: 'std', tapeMax: 100 };
+
+  const routingFlat = computePipeRouting({ rows, zones, pump: [-5, 0], subSide: 'left' });
+  const hydNoZ = analyzePipeHydraulics({ routing: routingFlat, rows, zones, pump: [-5, 0], set });
+  const hydNanZ = analyzePipeHydraulics({
+    routing: routingFlat,
+    rows,
+    zones,
+    pump: [-5, 0],
+    set,
+    zAt: () => Number.NaN,
+  });
+
+  for (const hyd of [hydNoZ, hydNanZ]) {
+    assert.equal(hyd.worstStatus, 'ok');
+    assert.ok(Number.isFinite(hyd.pumpBar) && hyd.pumpBar >= 1.2);
+    assert.ok(Number.isFinite(hyd.worstMinBar) && hyd.worstMinBar >= 0.6);
+    assert.ok(Number.isFinite(hyd.worstMaxBar) && hyd.worstMaxBar <= 1.8);
+    for (const zr of hyd.zoneResults) {
+      assert.ok(Number.isFinite(zr.valveBar) && Number.isFinite(zr.variationPct));
+      assert.equal(zr.status, 'ok');
+    }
+  }
+});
+
+test('analyzePipeHydraulics honors mainOverrideMm, subOverrideMm, and pumpBarOverride', () => {
+  const rows = rectRows(100, 6);
+  const zones = rectZones(rows);
+  const set = { rowSp: 1.2, emSp: 0.3, emQ: 1.5, pumpQ: 12, tape: 'std', tapeMax: 120 };
+  const routing = computePipeRouting({ rows, zones, pump: [-60, 0], subSide: 'left', zAt: () => 0 });
+
+  const autoHyd = analyzePipeHydraulics({ routing, rows, zones, pump: [-60, 0], set, zAt: () => 0 });
+  const smallPipeHyd = analyzePipeHydraulics({
+    routing,
+    rows,
+    zones,
+    pump: [-60, 0],
+    set,
+    zAt: () => 0,
+    mainOverrideMm: 20,
+    subOverrideMm: 16,
+  });
+  const customPumpHyd = analyzePipeHydraulics({
+    routing,
+    rows,
+    zones,
+    pump: [-60, 0],
+    set,
+    zAt: () => 0,
+    pumpBarOverride: 1.5,
+  });
+
+  assert.equal(smallPipeHyd.mainPE[0], 20);
+  assert.equal(smallPipeHyd.subPE[0], 16);
+  assert.ok(smallPipeHyd.zoneResults[0].mainLossBar > autoHyd.zoneResults[0].mainLossBar);
+  assert.ok(smallPipeHyd.worstMinBar < autoHyd.worstMinBar);
+  assert.equal(customPumpHyd.pumpBar, 1.5);
+  assert.ok(customPumpHyd.worstMinBar > autoHyd.worstMinBar);
+});
+
+test('zero-row guard keeps hydraulics, BOM, and topology comparison finite', () => {
+  const set = { rowSp: 1.2, emSp: 0.3, emQ: 1.5, pumpQ: 10, tape: 'std', tapeMax: 100 };
+  const routing = computePipeRouting({ rows: [], zones: [], pump: [0, 0], subSide: 'left' });
+  const hyd = analyzePipeHydraulics({ routing, rows: [], zones: [], pump: [0, 0], set });
+  const bom = buildPipeBOM({ routing, hydraulics: hyd, rows: [], zones: [], set });
+  const cmp = comparePipeTopologies({ rows: [], zones: [], pump: [0, 0], set });
+
+  assert.deepEqual(hyd.zoneResults, []);
+  assert.equal(hyd.worstStatus, 'ok');
+  assert.ok(Number.isFinite(hyd.pumpBar) && Number.isFinite(hyd.worstMinBar) && Number.isFinite(hyd.worstMaxBar));
+  assert.equal(bom.totalThb, 0);
+  assert.equal(bom.perRaiThb, 0);
+  assert.equal(bom.rai, 0);
+  assert.ok(['left', 'right', 'center'].includes(cmp.best));
+  assert.ok(Number.isFinite(cmp.options.left.score));
+});
+
+test('comparePipeTopologies picks nearest edge on short rows when pump is on right side', () => {
+  const rows = rectRows(60, 6);
+  const zones = rectZones(rows);
+  const set = { rowSp: 1.2, emSp: 0.3, emQ: 1.5, pumpQ: 10, tape: 'std', tapeMax: 100 };
+  const cmp = comparePipeTopologies({ rows, zones, pump: [70, 0], set, zAt: () => 0 });
+
+  assert.equal(cmp.best, 'right');
+  assert.ok(cmp.options.right.bom.totalThb < cmp.options.left.bom.totalThb);
 });
