@@ -487,3 +487,122 @@ export function parseElevationImport(text, opts = {}) {
   if (fmt === 'kml') return parseKML(trimmed);
   return parseCSV(trimmed, opts);
 }
+
+function medianOf(arr) {
+  if (!arr.length) return 0;
+  const s = arr.slice().sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+
+/**
+ * Robustly average phone/iPad Geolocation samples (lat, lon, altitude) using
+ * inverse-variance weighting and MAD outlier rejection on vertical GPS spikes.
+ *
+ * @param {Array<{latitude:number, longitude:number, accuracy?:number, altitude?:number|null, altitudeAccuracy?:number|null}>} samples
+ */
+export function averageGPSAltitude(samples) {
+  const valid = (Array.isArray(samples) ? samples : [])
+    .filter(c => c && Number.isFinite(c.latitude) && Number.isFinite(c.longitude));
+  if (!valid.length) return null;
+
+  let sw = 0, la = 0, lo = 0, accSum = 0;
+  for (const c of valid) {
+    const acc = Number.isFinite(c.accuracy) && c.accuracy > 0 ? c.accuracy : 10;
+    const w = 1 / (acc * acc);
+    sw += w;
+    la += c.latitude * w;
+    lo += c.longitude * w;
+    accSum += acc;
+  }
+  const lat = la / sw;
+  const lon = lo / sw;
+  const accM = accSum / valid.length / Math.sqrt(valid.length / 3 + 1);
+
+  const altSamples = valid.filter(c => c.altitude != null && Number.isFinite(c.altitude));
+  if (!altSamples.length) {
+    return {
+      lat, lon, accM,
+      altM: null, altAccM: null, estAltErrM: null,
+      nPos: valid.length, nAlt: 0, hasAlt: false,
+    };
+  }
+
+  // Median + MAD outlier rejection for GPS vertical jitter spikes
+  const alts = altSamples.map(c => c.altitude);
+  const med = medianOf(alts);
+  const mad = medianOf(alts.map(z => Math.abs(z - med)));
+  const thresh = Math.max(3, 2.5 * 1.4826 * mad);
+  const inliers = altSamples.length >= 3
+    ? altSamples.filter(c => Math.abs(c.altitude - med) <= thresh)
+    : altSamples;
+  const kept = inliers.length ? inliers : altSamples;
+
+  let saw = 0, sz = 0, altAccSum = 0;
+  for (const c of kept) {
+    const aAcc = Number.isFinite(c.altitudeAccuracy) && c.altitudeAccuracy > 0 ? c.altitudeAccuracy : 8;
+    const w = 1 / (aAcc * aAcc);
+    saw += w;
+    sz += c.altitude * w;
+    altAccSum += aAcc;
+  }
+  const altM = sz / saw;
+  const altAccM = altAccSum / kept.length;
+  const estAltErrM = altAccM / Math.sqrt(Math.max(1, kept.length / 2));
+
+  return {
+    lat, lon, accM,
+    altM, altAccM, estAltErrM,
+    nPos: valid.length, nAlt: kept.length, hasAlt: true,
+  };
+}
+
+/**
+ * Fuse Copernicus DEM90 grid points with phone GPS / measured elevation points.
+ * Automatically aligns datum offset (e.g., ~30-35m WGS84 ellipsoid vs EGM96 MSL
+ * geoid difference in Thailand, or relative dh starting at 0m) via median residual,
+ * then blends GPS points smoothly with DEM90 using accuracy-based confidence weight.
+ *
+ * @param {Array<[number, number, number]>} demPts - [x, y, zMSL]
+ * @param {Array<[number, number, number, number?]>} gpsPts - [x, y, z, altAccM?]
+ */
+export function fuseDemAndGps(demPts, gpsPts) {
+  const dem = (Array.isArray(demPts) ? demPts : [])
+    .filter(p => Array.isArray(p) && p.length >= 3 && Number.isFinite(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2]));
+  const gps = (Array.isArray(gpsPts) ? gpsPts : [])
+    .filter(p => Array.isArray(p) && p.length >= 3 && Number.isFinite(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2]));
+
+  if (!dem.length) return { points: gps.map(p => [p[0], p[1], p[2]]), datumOffsetM: 0, nDem: 0, nGps: gps.length };
+  if (!gps.length) return { points: dem.map(p => [p[0], p[1], p[2]]), datumOffsetM: 0, nDem: dem.length, nGps: 0 };
+
+  const idwDem = (x, y) => {
+    let sw = 0, sz = 0;
+    for (const [dx, dy, dz] of dem) {
+      const w = 1 / ((x - dx) ** 2 + (y - dy) ** 2 + 9);
+      sw += w;
+      sz += w * dz;
+    }
+    return sz / sw;
+  };
+
+  const zDems = gps.map(([x, y]) => idwDem(x, y));
+  const diffs = gps.map((p, i) => p[2] - zDems[i]);
+  const datumOffsetM = medianOf(diffs);
+
+  const fusedGps = gps.map((p, i) => {
+    const zAligned = p[2] - datumOffsetM;
+    const acc = Number.isFinite(p[3]) && p[3] > 0 ? p[3] : 6;
+    // Higher confidence when accuracy is tight (e.g., 0.1m hose/laser -> ~0.95; 4m GPS -> 0.50; 12m noisy GPS -> 0.20)
+    const alpha = Math.max(0.2, Math.min(0.95, 1 / (1 + (acc / 4) ** 2)));
+    const zBlend = alpha * zAligned + (1 - alpha) * zDems[i];
+    return [p[0], p[1], zBlend];
+  });
+
+  return {
+    points: [...dem.map(p => [p[0], p[1], p[2]]), ...fusedGps],
+    datumOffsetM,
+    nDem: dem.length,
+    nGps: gps.length,
+  };
+}
+

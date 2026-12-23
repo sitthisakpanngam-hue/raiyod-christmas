@@ -2221,13 +2221,26 @@ svg.leaflet-image-layer.leaflet-interactive path {
         <div class="note" id="layoutNote"></div>
       </div>
       <div class="card" id="lvlCard">
-        <h3 style="display:flex;align-items:center;gap:8px">📏 วัดระดับพื้นจริง <span class="tag" id="lvlTag" style="margin-left:auto">ยังไม่มี</span></h3>
-        <p class="small" style="margin:4px 0 8px">ความสูงจากดาวเทียม/DEM หยาบ (±2–5 ม.) วัดจริงด้วย <b>เลเซอร์ 360°/กล้องระดับ</b>, <b>สายยางระดับน้ำ</b>, <b>กล้องวัดมุมไป–กลับ A↔B</b> หรือ <b>นำเข้าไฟล์ XYZ (โดรน/RTK/LiDAR)</b> อย่างน้อย 3 จุด (แนะนำ 5 จุด: 4 มุม + กลางแปลง)</p>
+        <h3 style="display:flex;align-items:center;gap:8px">📏 ระดับพื้น &amp; ความชัน <span class="tag" id="lvlTag" style="margin-left:auto">ยังไม่มี</span></h3>
+        <div class="sect" style="margin:6px 0 4px">🛰 แหล่งข้อมูลความสูง (ดาวเทียม DEM90 &amp; GPS มือถือ)</div>
+        <div class="seg seg4m" id="elevPrefSeg" style="margin-top:4px">
+          <button data-ep="auto" class="on">✨ อัตโนมัติ</button>
+          <button data-ep="dem90">🛰 DEM90</button>
+          <button data-ep="gps">📍 GPS มือถือ</button>
+          <button data-ep="hybrid">🔀 ผสานทั้งคู่</button>
+        </div>
+        <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">
+          <button class="btn water sm" id="lvlFetchDem" style="flex:1">🛰 ดึงดาวเทียม DEM90</button>
+          <button class="btn primary sm" id="lvlGPSAlt" style="flex:1">📍 วัดความสูง GPS มือถือ</button>
+        </div>
+        <div id="elevSrcSummary" class="lvQual info" style="margin-top:8px">กด “🛰 ดึงดาวเทียม DEM90” หรือเดินเก็บความสูงด้วย “📍 วัดความสูง GPS มือถือ”</div>
+        <div class="sep" style="margin:10px 0"></div>
+        <p class="small" style="margin:0 0 8px">จุดความสูงที่เก็บไว้ (GPS มือถือ / เลเซอร์ 360° / สายยาง / กล้องมุม A↔B / ไฟล์ XYZ) — ยิ่งกระจายครบ 4 มุม + กลางแปลงยิ่งแม่น</p>
         <div id="lvlQuality" class="lvQual" style="display:none"></div>
         <div id="lvlList" class="lvlList"></div>
         <div class="row" style="flex-wrap:wrap;gap:8px">
-          <button class="btn primary sm" id="lvlTap">👆 แตะจุดบนภาพ 3D</button>
-          <button class="btn sm" id="lvlGPS">📍 ยืนตรงจุดนี้ (GPS)</button>
+          <button class="btn sm" id="lvlTap">👆 แตะจุดบนภาพ 3D</button>
+          <button class="btn sm" id="lvlGPS">📍 ตำแหน่ง GPS (ใส่ค่าเอง)</button>
           <button class="btn sm" id="lvlLoopBtn" style="display:none">🔄 ปิดรอบตรวจเช็ก</button>
           <button class="btn sm" id="lvlImportBtn">⤓ นำเข้าจุด XYZ</button>
           <input type="file" id="lvlFile" accept=".csv,.txt,.gpx,.kml" style="display:none">
@@ -2647,7 +2660,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PE_TABLE, computePipeRouting, analyzePipeHydraulics, comparePipeTopologies, buildPipeBOM } from './pipe-plan.js';
-import { calcLaserBSFS, calcReciprocalTilt, evaluateLoopClosure, adjustLoopClosure, evaluatePointGeometry, parseElevationImport } from './slope-tools.js';
+import { calcLaserBSFS, calcReciprocalTilt, evaluateLoopClosure, adjustLoopClosure, evaluatePointGeometry, parseElevationImport, averageGPSAltitude, fuseDemAndGps } from './slope-tools.js';
 
 /* ================= helpers ================= */
 const $ = s => document.querySelector(s);
@@ -2723,19 +2736,58 @@ function gridAt(G, x, y) {
   const d = G.data, k = j * G.nx + i;
   return (d[k] * (1 - tx) + d[k + 1] * tx) * (1 - ty) + (d[k + G.nx] * (1 - tx) + d[k + G.nx + 1] * tx) * ty;
 }
-// elevation points [x,y,z] in the projected frame: boundary GPS altitudes (smoothed) + interior level points
-let lvlMode = false;
+// elevation points [x,y,z] in the projected frame: supports Auto, Copernicus DEM90, Phone GPS, and Hybrid DEM90+GPS fusion
+let lvlMode = false, elevActive = 'none', elevFusionOffset = null;
 function elevPoints(P) {
-  const E = [];
-  lvlMode = (S.lvl || []).length >= 3;
-  if (lvlMode) { S.lvl.forEach(h => E.push([(h.lon - P.lon0) * P.kx, (h.lat - P.lat0) * P.ky, h.dh, 1])); return E; }
-  const idx = S.elevSrc === 'google' || S.elevSrc === 'dem' ? [] : S.pts.map((p, i) => i).filter(i => S.pts[i].alt != null && isFinite(S.pts[i].alt));
-  if (idx.length >= 3) {
-    const w = Math.min(4, Math.floor(idx.length / 6));
-    idx.forEach((i, k) => { let s = 0, n = 0; for (let d = -w; d <= w; d++) { s += S.pts[idx[(k + d + idx.length) % idx.length]].alt; n++; } E.push([P.xy[i][0], P.xy[i][1], s / n]); });
+  const pref = (S.set && S.set.elevPref) || 'auto';
+  elevFusionOffset = null;
+  const demE = (S.hpts || []).filter(h => h.alt != null && isFinite(h.alt))
+    .map(h => [(h.lon - P.lon0) * P.kx, (h.lat - P.lat0) * P.ky, h.alt, 1]);
+  const lvlE = (S.lvl || []).map(h => [(h.lon - P.lon0) * P.kx, (h.lat - P.lat0) * P.ky, h.dh, h.altAccM || (h.src === 'gps' ? 6 : 0.1)]);
+  const walkIdx = S.pts.map((p, i) => i).filter(i => S.pts[i].alt != null && isFinite(S.pts[i].alt));
+  const walkE = [];
+  if (walkIdx.length >= 3) {
+    const w = Math.min(4, Math.floor(walkIdx.length / 6));
+    walkIdx.forEach((i, k) => {
+      let s = 0, n = 0;
+      for (let d = -w; d <= w; d++) { s += S.pts[walkIdx[(k + d + walkIdx.length) % walkIdx.length]].alt; n++; }
+      walkE.push([P.xy[i][0], P.xy[i][1], s / n, 6]);
+    });
   }
-  (S.hpts || []).forEach(h => { if (h.alt == null) return; E.push([(h.lon - P.lon0) * P.kx, (h.lat - P.lat0) * P.ky, h.alt, 1]); });
-  return E;
+
+  if (pref === 'dem90') {
+    lvlMode = false;
+    elevActive = demE.length >= 3 ? (S.elevSrc === 'google' ? 'google' : 'dem90') : 'none';
+    return demE;
+  }
+  if (pref === 'gps') {
+    if (lvlE.length >= 3) { lvlMode = true; elevActive = 'lvl'; return lvlE; }
+    lvlMode = false;
+    elevActive = walkE.length >= 3 ? 'gps-walk' : 'none';
+    return walkE;
+  }
+  if (pref === 'hybrid') {
+    const gpsSrc = lvlE.length >= 1 ? lvlE : walkE;
+    if (demE.length >= 3 && gpsSrc.length >= 1) {
+      const fused = fuseDemAndGps(demE, gpsSrc);
+      lvlMode = false;
+      elevActive = 'hybrid';
+      elevFusionOffset = fused.datumOffsetM;
+      return fused.points;
+    }
+    if (demE.length >= 3) { lvlMode = false; elevActive = S.elevSrc === 'google' ? 'google' : 'dem90'; return demE; }
+    if (lvlE.length >= 3) { lvlMode = true; elevActive = 'lvl'; return lvlE; }
+    lvlMode = false; elevActive = walkE.length >= 3 ? 'gps-walk' : 'none';
+    return walkE;
+  }
+
+  // 'auto': measured/GPS points (>=3) → DEM90/Google → walked boundary GPS altitudes
+  if (lvlE.length >= 3) { lvlMode = true; elevActive = 'lvl'; return lvlE; }
+  lvlMode = false;
+  if (demE.length >= 3) { elevActive = S.elevSrc === 'google' ? 'google' : 'dem90'; return demE; }
+  if (walkE.length >= 3) { elevActive = 'gps-walk'; return walkE; }
+  elevActive = 'none';
+  return demE.length ? demE : walkE;
 }
 
 /* ================= real sun position (NOAA-style approximation, ~1°) ================= */
@@ -3176,11 +3228,14 @@ function finishMap() {
   S.pts = pts.map(p => ({ lat: p.lat, lon: p.lon, acc: 0, alt: null, t: Date.now() })); S.src = 'map'; S.hpts = [];
   closeField(); fetchDEM();
 }
-/* ---- elevation & slope: Google Elevation (if key) → Open-Meteo DEM → GPS altitude ---- */
-async function fetchDEM(force) {
-  if (!L) return;
-  const useGE = useG('elev');
-  if (!useGE && !force && S.pts.some(p => p.alt != null)) return;
+/* ---- elevation & slope: Google Elevation (if key) → Open-Meteo Copernicus DEM90 → GPS altitude ---- */
+async function fetchDEM(force, forceDem90) {
+  if (!L) return false;
+  const useGE = !forceDem90 && useG('elev');
+  if (!useGE && !force && S.pts.some(p => p.alt != null)) return false;
+  const btn = $('#lvlFetchDem');
+  if (btn && force) { btn.disabled = true; btn.textContent = '⏳ กำลังดึงดาวเทียม DEM90…'; }
+  const restoreBtn = () => { if (btn) { btn.disabled = false; btn.textContent = '🛰 ดึงดาวเทียม DEM90'; } };
   const P = project(S.pts), poly = dpClosed(P.xy, 1.6), xs = poly.map(p => p[0]), ys = poly.map(p => p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), pts = poly.slice(), cap = useGE ? 400 : 100, n = useGE ? 20 : 9;
   // a ring just outside the boundary keeps the terrain around the field realistic
@@ -3193,16 +3248,25 @@ async function fetchDEM(force) {
       const { results } = await svc.getElevationForLocations({ locations: ll.map(p => ({ lat: p.lat, lng: p.lon })) });
       S.hpts = results.map((r, i) => ({ lat: ll[i].lat, lon: ll[i].lon, alt: r.elevation, res: r.resolution })).filter(p => isFinite(p.alt));
       S.elevSrc = 'google'; GST.elev = 'ok'; save(); renderGStatus();
-      onLayoutChanged(); toast(`ได้ความสูงจาก Google ${S.hpts.length} จุด · ต่างระดับ ${f(L.dz, 1)} ม. · ลาด ${f(L.slopeAll, 1)}%`); return;
+      restoreBtn(); onLayoutChanged(); toast(`ได้ความสูงจาก Google ${S.hpts.length} จุด · ต่างระดับ ${f(L.dz, 1)} ม. · ลาด ${f(L.slopeAll, 1)}%`); return true;
     } catch (e) { GST.elev = 'error'; GST.err = 'เรียก Google Elevation ไม่ได้ (ตรวจว่าเปิด Elevation API แล้ว) — ใช้ข้อมูลฟรีแทน'; renderGStatus(); }
   }
   try {
-    const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 8000);
+    const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 10000);
     const r = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${ll.map(p => p.lat.toFixed(6)).join(',')}&longitude=${ll.map(p => p.lon.toFixed(6)).join(',')}`, { signal: ac.signal }); clearTimeout(to);
-    const j = await r.json(); if (!j.elevation) throw 0;
-    S.hpts = ll.map((p, i) => ({ ...p, alt: j.elevation[i] })).filter(p => isFinite(p.alt)); S.elevSrc = 'dem'; save();
-    onLayoutChanged(); toast(`ได้ความสูงพื้นจากแบบจำลองภูมิประเทศแล้ว · ต่างระดับ ${f(L.dz, 1)} ม.`);
-  } catch (e) { if (!S.pts.some(p => p.alt != null)) S.elevSrc = 'none'; renderTerrain(); }
+    const j = await r.json(); if (!j.elevation) throw new Error('no elevation');
+    S.hpts = ll.map((p, i) => ({ ...p, alt: j.elevation[i] })).filter(p => isFinite(p.alt));
+    S.elevSrc = 'dem'; save();
+    restoreBtn(); onLayoutChanged();
+    toast(`🛰 ดึงดาวเทียม DEM90 สำเร็จ ${S.hpts.length} จุด · ต่างระดับ ${f(L.dz, 1)} ม. · ลาด ${f(L.slopeAll, 1)}%`);
+    return true;
+  } catch (e) {
+    restoreBtn();
+    if (!S.pts.some(p => p.alt != null)) S.elevSrc = 'none';
+    renderTerrain(); renderLvl();
+    if (force) toast('ดึงดาวเทียม DEM90 ไม่สำเร็จ — กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่');
+    return false;
+  }
 }
 /* typed coordinates */
 function parseCoords() {
@@ -4360,11 +4424,15 @@ function renderTerrain() {
   }
   const flat = L.dz < 0.5;
   tag.className = 'tag' + (flat ? ' live' : ''); tag.textContent = flat ? 'ค่อนข้างราบ' : L.dz < 2 ? 'ลาดเล็กน้อย' : L.dz < 5 ? 'ลาดปานกลาง' : 'ลาดชัน';
+  const srcShort = elevActive === 'hybrid' ? 'ผสาน DEM90+GPS' : elevActive === 'dem90' ? 'ดาวเทียม DEM90' : elevActive === 'google' ? 'Google Elev' : elevActive === 'gps-walk' ? 'GPS มือถือ' : L.measured ? 'วัดจริง/GPS' : '—';
   $('#terrStats').innerHTML = [
     ['ต่างระดับในแปลง', f(L.dz, 1) + '<small>ม.</small>'], ['ความลาดรวม', f(L.slopeAll, 1) + '<small>%</small>'],
     ['ลาดตามแถว', f(L.slopeRow, 1) + '<small>%</small>'], ['ลาดขวางแถว', f(L.slopeAcross, 1) + '<small>%</small>'],
     ['แรงดันปั๊มที่ต้องการ', f(L.head, 0) + `<small>ม. (${f(L.head / 10.2, 1)} บาร์)</small>`], ['ความสม่ำเสมอของน้ำ', f(L.unif * 100) + '<small>%</small>'],
-    L.measured ? ['ที่มาของความสูง', 'วัดจริง<small> (' + L.nElev + ' จุด)</small>'] : ['ระดับต่ำสุดจาก GPS', f(L.zBase, 1) + '<small>ม.</small>'], ['จุดความสูงที่ใช้', f(L.nElev) + '<small>จุด</small>'],
+    ['ที่มาของความสูง', `${srcShort}<small> (${L.nElev} จุด)</small>`],
+    elevActive === 'dem90' || elevActive === 'google' || elevActive === 'hybrid' || elevActive === 'gps-walk'
+      ? ['ระดับต่ำสุดอ้างอิง', f(L.zBase, 1) + '<small>ม.</small>']
+      : ['จุดความสูงที่ใช้', f(L.nElev) + '<small>จุด</small>'],
   ].map(([l, v]) => `<div><div class="l">${l}</div><div class="v mono">${v}</div></div>`).join('');
   const maxZ = Math.max(...L.zones.map(z => z.dz)), tips = [];
   if (st.tape !== 'pc' && maxZ > 2) tips.push(`<b>ควรใช้เทปชดเชยแรงดัน (PC)</b> — บางโซนต่างระดับ ${f(maxZ, 1)} ม. เทปธรรมดาจะจ่ายน้ำจุดต่ำมากกว่าจุดสูงราว ${f(maxZ * 3)}% ระบบเพิ่มเวลาให้น้ำชดเชยแล้ว แต่จุดต่ำจะเปียกเกิน`);
@@ -4372,10 +4440,19 @@ function renderTerrain() {
   if (st.rowDir !== 'contour' && L.slopeRow > 2) tips.push('แถวปลูกวิ่งตามความลาดมากกว่า 2% — แนะนำเปลี่ยน “แนวแถวปลูก” เป็นขวางความลาด เพื่อลดน้ำไหลบ่าและการชะหน้าดิน');
   if (L.lift > 1) tips.push(`ปั๊มอยู่ต่ำกว่าจุดสูงสุด ${f(L.lift, 1)} ม. — ควรมีวาล์วลดแรงดัน/ตัวปรับแรงดันที่หัวโซนฝั่งที่ต่ำ`);
   if (L.slopeAll > 8) tips.push('พื้นลาดชันมาก ควรยกร่องตามแนวระดับและทำคันชะลอน้ำ');
-  if (L.measured) { const sl = L.slopeAll; tips.unshift(sl < 1 ? `✅ ความลาด ${f(sl, 1)}% (ต่ำกว่า 1%) — ใช้เทปน้ำหยดธรรมดาได้` : sl <= 3 ? `ความลาด ${f(sl, 1)}% (1–3%) — ควรวางร่องตามแนวระดับ (ขวางความลาด)` : `<b>ความลาด ${f(sl, 1)}% (เกิน 3%)</b> — ควรใช้หัวหยดชดเชยแรงดัน (PC) และแบ่งโซนตามความสูง`); }
+  if (L.measured || elevActive === 'hybrid') { const sl = L.slopeAll; tips.unshift(sl < 1 ? `✅ ความลาด ${f(sl, 1)}% (ต่ำกว่า 1%) — ใช้เทปน้ำหยดธรรมดาได้` : sl <= 3 ? `ความลาด ${f(sl, 1)}% (1–3%) — ควรวางร่องตามแนวระดับ (ขวางความลาด)` : `<b>ความลาด ${f(sl, 1)}% (เกิน 3%)</b> — ควรใช้หัวหยดชดเชยแรงดัน (PC) และแบ่งโซนตามความสูง`); }
   if (!tips.length) tips.push('พื้นค่อนข้างสม่ำเสมอ ระบบน้ำหยดแบบเทปธรรมดาจ่ายน้ำได้สม่ำเสมอดี');
   $('#terrNote').className = 'note' + (st.tape !== 'pc' && maxZ > 2 ? ' warn' : '');
-  $('#terrNote').innerHTML = tips.join('<br>') + (L.measured ? `<br><span class="small">ความสูงจากจุดวัดระดับจริง ${L.nElev} จุด (เลเซอร์/สายยาง/กล้องมุม A↔B/นำเข้า XYZ) — แม่นกว่า DEM มาก</span>` : S.elevSrc === 'google' ? `<br><span class="small">ความสูงจาก Google Elevation API ${S.hpts.length} จุดทั่วแปลง (ความละเอียดตามข้อมูลของ Google ในพื้นที่นั้น) · <a href="#" id="reElev">ดึงใหม่</a></span>` : S.elevSrc === 'dem' ? '<br><span class="small">ความสูงจากแบบจำลองภูมิประเทศ (Copernicus DEM ~90 ม. ผ่าน Open-Meteo) เห็นแนวลาดใหญ่ แต่ไม่เห็นหลุมหรือคันเล็ก ๆ — วัดเพิ่มด้วย “⛰ วัดระดับกลางแปลง” ได้</span>' : '<br><span class="small">ความสูงจาก GPS มือถือคลาดเคลื่อนได้ 3–10 ม. ระบบเฉลี่ยหลายจุดให้เรียบ หากต้องการความแม่นยำ ควรวัดด้วยกล้องระดับหรือ RTK</span>');
+  const foot = elevActive === 'hybrid'
+    ? `<br><span class="small">🔀 ผสานดาวเทียม Copernicus DEM90 (${(S.hpts || []).length} จุด) + GPS มือถือ/จุดวัด (${(S.lvl || []).length || S.pts.filter(p => p.alt != null).length} จุด)${elevFusionOffset != null ? ` · ปรับค่าต่างระดับอ้างอิง/Geoid ${elevFusionOffset >= 0 ? '+' : '−'}${f(Math.abs(elevFusionOffset), 1)} ม. อัตโนมัติ` : ''}</span>`
+    : elevActive === 'dem90'
+    ? `<br><span class="small">🛰 ความสูงจากดาวเทียม Copernicus DEM90 (Open-Meteo ฟรี · ${(S.hpts || []).length} จุดทั่วแปลง) เห็นแนวลาดใหญ่ทั่วแปลง — เดินเก็บจุดด้วย “📍 วัดความสูง GPS มือถือ” เพิ่มแล้วเลือกโหมด “🔀 ผสานทั้งคู่” ได้</span>`
+    : elevActive === 'google'
+    ? `<br><span class="small">ความสูงจาก Google Elevation API ${S.hpts.length} จุดทั่วแปลง · <a href="#" id="reElev">ดึงใหม่</a></span>`
+    : L.measured
+    ? `<br><span class="small">ความสูงจากจุดวัดจริง/GPS มือถือ ${L.nElev} จุด — กดสลับไป “🛰 DEM90” หรือ “🔀 ผสานทั้งคู่” ด้านบนได้ทุกเมื่อ</span>`
+    : '<br><span class="small">📍 ความสูงจาก GPS มือถือ (เฉลี่ยหลายจุดให้เรียบ) — แนะนำกด “🛰 ดึงดาวเทียม DEM90” แล้วเลือกโหมด “🔀 ผสานทั้งคู่” เพื่อลดสัญญาณแกว่งของ GPS</span>';
+  $('#terrNote').innerHTML = tips.join('<br>') + foot;
 }
 function hudPill() {
   const bits = [`${hm(SIM.t)}`];
@@ -5784,12 +5861,38 @@ function lvlGeom(P) {
 }
 function lvSrcLabel(p) {
   if (p.src === 'tilt' && p.raw && p.raw.angBack !== '' && p.raw.angBack != null) return '📐 มุมไป–กลับ A↔B';
+  if (p.src === 'gps' || (p.src === 'ref' && p.raw && p.raw.kind === 'gps')) {
+    const aTxt = p.raw && p.raw.altM != null ? ` (${f(p.raw.altM, 1)} ม. ±${f(p.raw.estAltErrM ?? 5, 1)})` : '';
+    return (p.src === 'ref' ? '📍 อ้างอิง GPS มือถือ' : '📍 GPS มือถือ') + aTxt;
+  }
   return { hose: '💧 สายยาง', laser: '🎯 เลเซอร์/ระดับ', tilt: '📐 กล้องวัดมุม', import: '📡 นำเข้า XYZ', manual: '✏️ ใส่เอง', ar: '🟢 AR', ref: 'ระดับ 0' }[p.src] || '';
 }
 function renderLvl() {
   const el = $('#lvlList'); if (!el) return; const P = S.lvl || [];
+  const pref = (S.set && S.set.elevPref) || 'auto';
+  $$('#elevPrefSeg button').forEach(b => b.classList.toggle('on', b.dataset.ep === pref));
+  const demPts = (S.hpts || []).filter(h => h.alt != null && isFinite(h.alt));
+  const walkAltN = (S.pts || []).filter(p => p.alt != null && isFinite(p.alt)).length;
+  const gpsLvlN = P.filter(p => p.src === 'gps' || (p.raw && p.raw.kind === 'gps')).length;
+  const sumEl = $('#elevSrcSummary');
+  if (sumEl) {
+    const demTxt = demPts.length
+      ? `🛰 <b>DEM90:</b> ${demPts.length} จุด (${f(Math.min(...demPts.map(p => p.alt)), 1)}–${f(Math.max(...demPts.map(p => p.alt)), 1)} ม.รทก.)`
+      : '🛰 <b>DEM90:</b> ยังไม่ได้ดึง (กดปุ่มสีฟ้าด้านบนได้เลย)';
+    const gpsTxt = `📍 <b>GPS มือถือ:</b> ${gpsLvlN ? gpsLvlN + ' จุดความสูง' : '0 จุด'}${walkAltN ? ` · ขอบแปลง ${walkAltN} จุด` : ''}`;
+    const actMap = {
+      hybrid: `🔀 กำลังใช้: ผสาน DEM90 + GPS มือถือ${elevFusionOffset != null ? ` (ปรับต่าง Geoid ${elevFusionOffset >= 0 ? '+' : '−'}${f(Math.abs(elevFusionOffset), 1)} ม.)` : ''}`,
+      dem90: '🛰 กำลังใช้: ดาวเทียม Copernicus DEM90',
+      google: '🛰 กำลังใช้: Google Elevation',
+      lvl: `📏 กำลังใช้: จุดวัดระดับ/GPS มือถือ (${P.length} จุด)`,
+      'gps-walk': `📍 กำลังใช้: ความสูง GPS ตอนเดินวัดแปลง (${walkAltN} จุด)`,
+      none: 'ℹ️ ยังไม่มีข้อมูลความสูง — กดดึง DEM90 หรือวัดความสูงด้วย GPS มือถือได้เลย',
+    };
+    sumEl.className = 'lvQual' + (elevActive === 'none' ? ' info' : elevActive === 'hybrid' || elevActive === 'lvl' ? '' : ' info');
+    sumEl.innerHTML = `<b>${actMap[elevActive] || actMap.none}</b>${demTxt}<br>${gpsTxt}`;
+  }
   el.innerHTML = P.length ? P.map((p, i) => `<button class="lv" data-lv="${i}"><b class="n${i ? '' : ' ref'}">${i ? 'ป' + i : 'อ้าง'}</b><span>${lvEsc(p.name) || (i ? 'จุดที่ ' + i : 'จุดอ้างอิง')}<br><small>${lvSrcLabel(p)}${p.base != null && i ? ' · เทียบ ' + (p.base ? 'ป' + p.base : 'อ้าง') : ''}${p.loopAdjCm ? ' · เกลี่ย ' + (p.loopAdjCm > 0 ? '+' : '') + p.loopAdjCm + ' ซม.' : ''}</small></span><span class="dh">${i ? cmTxt(p.dh) : '0'}</span></button>`).join('')
-    : '<div class="small" style="color:var(--muted)">ยังไม่มีจุดวัด — เริ่มจากจุดอ้างอิง (เช่น ข้างปั๊ม) หรือกด “⤓ นำเข้าจุด XYZ”</div>';
+    : '<div class="small" style="color:var(--muted)">ยังไม่มีจุดวัด — กด “📍 วัดความสูง GPS มือถือ” หรือแตะตั้งจุดอ้างอิงบนภาพ 3D</div>';
   const g = lvlGeom(P);
   const qEl = $('#lvlQuality');
   if (qEl) {
@@ -5802,21 +5905,92 @@ function renderLvl() {
     }
   }
   const t = $('#lvlTag');
-  t.className = 'tag' + (P.length >= 3 && !g.collinear ? ' live' : P.length ? '' : ' off');
-  t.textContent = P.length >= 3 ? (g.collinear ? `⚠ เรียงเส้นตรง (${P.length} จุด)` : `ใช้ค่าจริง ${P.length} จุด`) : P.length ? `${P.length} จุด (ต้อง ≥ 3)` : 'ยังไม่มี';
+  if (elevActive === 'hybrid') { t.className = 'tag live'; t.textContent = '🔀 ผสาน DEM90+GPS'; }
+  else if (elevActive === 'dem90') { t.className = 'tag live'; t.textContent = `🛰 DEM90 (${demPts.length})`; }
+  else if (elevActive === 'gps-walk') { t.className = 'tag live'; t.textContent = `📍 GPS (${walkAltN})`; }
+  else {
+    t.className = 'tag' + (P.length >= 3 && !g.collinear ? ' live' : P.length ? '' : ' off');
+    t.textContent = P.length >= 3 ? (g.collinear ? `⚠ เรียงเส้นตรง (${P.length} จุด)` : `ใช้ค่าจริง ${P.length} จุด`) : P.length ? `${P.length} จุด (ต้อง ≥ 3)` : 'ยังไม่มี';
+  }
   $('#lvlTap').classList.toggle('on', LV.tap); $('#lvlTap').textContent = LV.tap ? '✋ เลิกแตะ' : '👆 แตะจุดบนภาพ 3D';
   const lb = $('#lvlLoopBtn'); if (lb) lb.style.display = P.length >= 3 ? '' : 'none';
   if (P.length < 3 && $('#lvlLoopBox')) $('#lvlLoopBox').style.display = 'none';
 }
+$('#elevPrefSeg').addEventListener('click', async e => {
+  const b = e.target.closest('[data-ep]'); if (!b) return;
+  if (!L) return toast('วัดแปลงก่อน');
+  const ep = b.dataset.ep;
+  S.set.elevPref = ep; save();
+  const hasDem = (S.hpts || []).filter(h => h.alt != null && isFinite(h.alt)).length >= 3;
+  if ((ep === 'dem90' || ep === 'hybrid') && !hasDem) {
+    await fetchDEM(true, true);
+  } else {
+    onLayoutChanged();
+  }
+  renderLvl();
+});
+$('#lvlFetchDem').addEventListener('click', async () => {
+  if (!L) return toast('วัดแปลงก่อน');
+  if ((S.set.elevPref || 'auto') === 'auto' && (S.lvl || []).length >= 3) S.set.elevPref = 'hybrid';
+  else if ((S.set.elevPref || 'auto') === 'gps') S.set.elevPref = 'hybrid';
+  save();
+  await fetchDEM(true, true);
+  renderLvl();
+});
+$('#lvlGPSAlt').addEventListener('click', () => {
+  if (!L) return toast('วัดแปลงก่อน');
+  if (!navigator.geolocation) return toast('เครื่องนี้ไม่มี GPS — ใช้ “🛰 ดึงดาวเทียม DEM90” แทนได้');
+  const btn = $('#lvlGPSAlt');
+  if (btn.disabled) return;
+  btn.disabled = true;
+  let left = 8;
+  btn.textContent = `⏳ ยืนนิ่ง ๆ เฉลี่ย GPS (${left} วิ)`;
+  const tick = setInterval(() => { left--; if (left > 0) btn.textContent = `⏳ ยืนนิ่ง ๆ เฉลี่ย GPS (${left} วิ)`; }, 1000);
+  const samples = [];
+  const wid = navigator.geolocation.watchPosition(p => samples.push(p.coords), () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+  setTimeout(() => {
+    clearInterval(tick);
+    navigator.geolocation.clearWatch(wid);
+    btn.disabled = false;
+    btn.textContent = '📍 วัดความสูง GPS มือถือ';
+    const res = averageGPSAltitude(samples);
+    if (!res) return toast('รับสัญญาณ GPS ไม่ได้ — กรุณาเปิดสิทธิ์ตำแหน่งแล้วลองกลางแจ้ง');
+    if (!res.hasAlt) {
+      toast('เครื่องไม่ได้ส่งค่าความสูง GPS (Altitude) — ใส่ค่าเองหรือกด “🛰 ดึงดาวเทียม DEM90” แทน');
+      lvOpen(null, { lat: res.lat, lon: res.lon, how: `GPS เฉลี่ย ${res.nPos} ค่า ±${f(res.accM, 1)} ม.` });
+      return;
+    }
+    const P = S.lvl || [];
+    const isRef = P.length === 0;
+    let dh = 0;
+    if (!isRef) {
+      const refGps = P.find(p => p.raw && p.raw.altM != null && isFinite(p.raw.altM));
+      dh = refGps ? refGps.dh + (res.altM - refGps.raw.altM) : 0;
+    }
+    const rec = {
+      lat: res.lat, lon: res.lon, dh,
+      name: isRef ? 'จุดอ้างอิง GPS' : `GPS จุดที่ ${P.length}`,
+      src: isRef ? 'ref' : 'gps',
+      base: isRef ? null : 0,
+      altAccM: res.estAltErrM,
+      t: Date.now(),
+      raw: { kind: 'gps', altM: res.altM, altAccM: res.altAccM, estAltErrM: res.estAltErrM, nAlt: res.nAlt, accM: res.accM },
+    };
+    P.push(rec);
+    S.lvl = P;
+    LV.lastLoop = null;
+    save(); lvApply();
+    toast(`📍 บันทึกความสูง GPS ${f(res.altM, 1)} ม. (±${f(res.estAltErrM, 1)} ม. · เฉลี่ย ${res.nAlt} ค่า)` + (P.length < 3 ? ` · เก็บเพิ่มอีก ${3 - P.length} จุด` : ''));
+  }, 8000);
+});
 $('#lvlList').addEventListener('click', e => { const b = e.target.closest('[data-lv]'); if (b) lvOpen(+b.dataset.lv); });
 $('#lvlTap').addEventListener('click', () => { if (!L) return toast('วัดแปลงก่อน'); dzClose(); LV.tap = !LV.tap; renderLvl(); if (LV.tap) { if (S.step !== 2) go(2); toast('แตะพื้นในภาพ 3D ตรงจุดที่วัดระดับ'); } });
 $('#lvlGPS').addEventListener('click', () => {
   if (!L) return toast('วัดแปลงก่อน'); if (!navigator.geolocation) return toast('มือถือนี้ไม่มี GPS');
   toast('ยืนนิ่ง ๆ กำลังเฉลี่ย GPS 8 วินาที…'); const F = [];
   const id = navigator.geolocation.watchPosition(p => F.push(p.coords), () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
-  setTimeout(() => { navigator.geolocation.clearWatch(id); if (!F.length) return toast('หา GPS ไม่เจอ ลองแตะบนภาพ 3D แทน');
-    let sw = 0, la = 0, lo = 0, ac = 0; F.forEach(c => { const w = 1 / (c.accuracy * c.accuracy); sw += w; la += c.latitude * w; lo += c.longitude * w; ac += c.accuracy; });
-    lvOpen(null, { lat: la / sw, lon: lo / sw, how: `GPS เฉลี่ย ${F.length} ค่า ±${f(ac / F.length / Math.sqrt(F.length / 3 + 1), 1)} ม.` }); }, 8000);
+  setTimeout(() => { navigator.geolocation.clearWatch(id); const res = averageGPSAltitude(F); if (!res) return toast('หา GPS ไม่เจอ ลองแตะบนภาพ 3D แทน');
+    lvOpen(null, { lat: res.lat, lon: res.lon, how: `GPS เฉลี่ย ${res.nPos} ค่า ±${f(res.accM, 1)} ม.${res.hasAlt ? ' · สูง ' + f(res.altM, 1) + ' ม.' : ''}` }); }, 8000);
 });
 /* ---- closed-loop closure verification & automatic drift adjustment ---- */
 function lvLoopPerimeter(P) {
@@ -6080,7 +6254,15 @@ function dzStatus() {
   const ws = L && L.hyd ? L.hyd.worstStatus : null;
   const pp = !ws ? ['info', '—'] : ws === 'ok' ? ['ok', '✓ แรงดันผ่าน'] : ws === 'warn' ? ['warn', 'ควรปรับท่อ'] : ['bad', 'แรงดันตกหรือเกิน'];
   const lvG = lvlGeom(S.lvl || []);
-  const lv = (S.lvl || []).length >= 3 ? (lvG.collinear ? ['warn', 'จุดเรียงเส้นตรง'] : ['ok', `✓ วัดจริง ${S.lvl.length} จุด`]) : L && L.elevOK ? ['info', 'ใช้ค่า DEM'] : ['warn', 'ยังไม่มี'];
+  const lv = elevActive === 'hybrid'
+    ? ['ok', '✓ ผสาน DEM90+GPS']
+    : elevActive === 'dem90' || elevActive === 'google'
+    ? ['info', '🛰 ดาวเทียม DEM90']
+    : elevActive === 'gps-walk'
+    ? ['info', '📍 GPS มือถือ']
+    : (S.lvl || []).length >= 3
+    ? (lvG.collinear ? ['warn', 'จุดเรียงเส้นตรง'] : ['ok', `✓ วัดจริง ${S.lvl.length} จุด`])
+    : L && L.elevOK ? ['info', 'ใช้ค่า DEM'] : ['warn', 'ยังไม่มี'];
   const rw = L && L.rowA && L.rowA.best ? (Math.abs(((L.rowAz - L.rowA.best.th + 90) % 180 + 180) % 180 - 90) < 6 ? ['ok', '✓ ดีที่สุด'] : ['info', 'ยังไม่ดีที่สุด']) : ['info', '—'];
   return { e, sp, em, zn, pp, lv, rw };
 }

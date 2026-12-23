@@ -7,6 +7,8 @@ import {
   adjustLoopClosure,
   evaluatePointGeometry,
   parseElevationImport,
+  averageGPSAltitude,
+  fuseDemAndGps,
 } from '../slope-tools.js';
 
 // Reference UTM->LL converter (WGS84) matching index.html for tests
@@ -251,4 +253,65 @@ test('calcReciprocalTilt cancels constant eye-vs-mark offset when reading both w
   assert.ok(Math.abs(r.trueAngDeg - 2.0) < 1e-9);
   assert.ok(Math.abs(r.sensorBiasDeg - (-0.8)) < 1e-9);
 });
+
+test('averageGPSAltitude filters vertical outliers and weights by altitudeAccuracy', () => {
+  const samples = [
+    { latitude: 14.8800, longitude: 102.0140, accuracy: 4, altitude: 180.1, altitudeAccuracy: 3 },
+    { latitude: 14.8801, longitude: 102.0141, accuracy: 5, altitude: 180.3, altitudeAccuracy: 3 },
+    { latitude: 14.8799, longitude: 102.0139, accuracy: 4, altitude: 179.9, altitudeAccuracy: 3 },
+    { latitude: 14.8800, longitude: 102.0140, accuracy: 6, altitude: 180.2, altitudeAccuracy: 4 },
+    // Wild GPS vertical spike (+25m) should be rejected by MAD filter
+    { latitude: 14.8800, longitude: 102.0140, accuracy: 8, altitude: 205.0, altitudeAccuracy: 12 },
+  ];
+  const res = averageGPSAltitude(samples);
+  assert.ok(res);
+  assert.equal(res.hasAlt, true);
+  assert.equal(res.nPos, 5);
+  assert.equal(res.nAlt, 4); // spike rejected
+  assert.ok(Math.abs(res.altM - 180.12) < 0.2);
+  assert.ok(res.estAltErrM < 3);
+
+  // Device without altitude still returns lat/lon cleanly with hasAlt: false
+  const noAlt = averageGPSAltitude([
+    { latitude: 14.88, longitude: 102.01, accuracy: 5, altitude: null, altitudeAccuracy: null },
+  ]);
+  assert.ok(noAlt);
+  assert.equal(noAlt.hasAlt, false);
+  assert.equal(noAlt.altM, null);
+  assert.equal(averageGPSAltitude([]), null);
+});
+
+test('fuseDemAndGps removes Thailand geoid datum offset and blends smoothly by accuracy', () => {
+  // DEM90 surface: flat-to-gently-sloping 210m -> 212m (MSL)
+  const demPts = [
+    [0, 0, 210.0],
+    [100, 0, 211.0],
+    [0, 100, 211.0],
+    [100, 100, 212.0],
+  ];
+  // Phone GPS reports WGS84 ellipsoid height (~32 m lower than MSL in Thailand) plus a +1.0 m local mound at (50,50)
+  const gpsPts = [
+    [0, 0, 178.0, 4],      // 210 - 32
+    [100, 0, 179.0, 4],    // 211 - 32
+    [0, 100, 179.0, 4],    // 211 - 32
+    [100, 100, 180.0, 4],  // 212 - 32
+    [50, 50, 180.0, 4],    // true DEM is 211, aligned is 212 (+1m mound)
+  ];
+
+  const fused = fuseDemAndGps(demPts, gpsPts);
+  assert.equal(fused.nDem, 4);
+  assert.equal(fused.nGps, 5);
+  assert.ok(Math.abs(fused.datumOffsetM - (-32.0)) < 0.1);
+  assert.equal(fused.points.length, 9);
+
+  // Center point (index 8) should lie smoothly between DEM (211.0) and aligned GPS (212.0), i.e. ~211.5m (not 180m!)
+  const center = fused.points[8];
+  assert.ok(center[2] > 211.2 && center[2] < 211.9);
+
+  // Empty GPS returns DEM unchanged
+  const demOnly = fuseDemAndGps(demPts, []);
+  assert.equal(demOnly.points.length, 4);
+  assert.equal(demOnly.datumOffsetM, 0);
+});
+
 
