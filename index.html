@@ -515,7 +515,8 @@ ul.tips{margin:10px 0 0;padding-left:18px;font-size:12.5px;color:var(--ink2)}
 
 /* ---- map measuring ---- */
 #vmap{position:absolute;inset:0;z-index:1;background:#dfe4d6}
-#mapUI>*{z-index:2}
+#mapUI>*,#walkMapUI>*{z-index:2}
+.wstart span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#1e8a4b;color:#fff;border:2.5px solid #fff;font:700 12px 'IBM Plex Sans Thai',sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35);box-sizing:border-box}
 .seg3{grid-template-columns:repeat(3,1fr);margin-top:10px}
 .seg3 button{font-size:13.5px;padding:10px 2px}
 .seg4m{grid-template-columns:repeat(4,1fr)}.seg4m button{font-size:13px}
@@ -1967,6 +1968,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <div class="vtxmenu" id="vtxMenu" style="display:none"><b>มุม</b><button id="vDel">ลบมุมนี้</button><button id="vClose">ปิด</button></div>
       <div class="note warn mapnote" id="mapNote" style="display:none" onclick="this.style.display='none';this.dataset.closed=1">ภาพแผนที่ดาวเทียมถูกบล็อกในหน้าตัวอย่างนี้ — ยังจิ้มวางมุมได้ แต่จะไม่เห็นภาพพื้นที่ เปิดไฟล์เว็บผ่าน https บนมือถือเพื่อดูภาพดาวเทียม หรือใช้ “⌨ ใส่พิกัด” <b>(แตะเพื่อปิด)</b></div>
     </div>
+    <div id="walkMapUI" style="display:none">
+      <div class="mapsrc" id="wSrc">ภาพดาวเทียม Esri</div>
+      <div class="mapside"><button id="wLoc" title="ตำแหน่งของฉัน">◎</button><button id="wLayer" title="สลับแผนที่">🗺</button></div>
+    </div>
     <video id="arVid" playsinline muted autoplay></video>
     <div id="v3d" style="display:none"></div>
     <div id="arUI">
@@ -3027,7 +3032,7 @@ function updateFieldStats() {
   $('#fieldTag').className = 'tag' + (S.closed ? ' live' : '');
   $('#bClose').disabled = S.closed || n < 3;
   $('#bNext1').disabled = !S.closed; $('#bClose').style.display = S.closed ? 'none' : '';
-  $('#empty2d').style.display = n || measureMode === 'map' ? 'none' : 'grid';
+  $('#empty2d').style.display = n || measureMode === 'map' || measureMode === 'walk' ? 'none' : 'grid';
   $$('#steps button').forEach(b => b.classList.toggle('done', S.closed && b.dataset.step === '1'));
 }
 let demoTimer = null;
@@ -3120,9 +3125,20 @@ function leafletAdapter(el, c, z) {
     LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { crossOrigin: 'anonymous', maxNativeZoom: 19, maxZoom: 21, attribution: '© OpenStreetMap contributors' })];
   layers.forEach(t => { t.on('tileload', () => { MAP.tilesOk++; $('#mapNote').style.display = 'none'; }); t.on('tileerror', () => { MAP.tilesErr++; if (!MAP.tilesOk && MAP.tilesErr > 2 && !$('#mapNote').dataset.closed) $('#mapNote').style.display = 'block'; }); });
   let li = 0; layers[0].addTo(m);
+  m.on('dragstart', () => { MAP.follow = false; });
   const poly = LF.polygon([], { color: '#f28c28', weight: 3, fillColor: '#f28c28', fillOpacity: 0.28 }).addTo(m);
   const guide = LF.polyline([], { color: '#ffffff', weight: 2, dashArray: '6 6', opacity: 0.9 }).addTo(m);
   const marks = LF.layerGroup().addTo(m), labels = LF.layerGroup().addTo(m); let me = null;
+  // Walk-mode satellite overlays
+  const walkPoly = LF.polygon([], { color: '#ffd23f', weight: 3, fillColor: '#27c26c', fillOpacity: 0.28 }).addTo(m);
+  const walkLine = LF.polyline([], { color: '#38a3ff', weight: 4, opacity: 0.95 }).addTo(m);
+  let walkStart = null, walkAcc = null, walkMe = null;
+  const clearWalk = () => {
+    walkPoly.setLatLngs([]); walkLine.setLatLngs([]);
+    if (walkStart) { walkStart.remove(); walkStart = null; }
+    if (walkAcc) { walkAcc.remove(); walkAcc = null; }
+    if (walkMe) { walkMe.remove(); walkMe = null; }
+  };
   return { kind: 'leaflet',
     center: () => { const c = m.getCenter(); return { lat: c.lat, lon: c.lng }; }, setView: (lat, lon, zz) => m.setView([lat, lon], zz),
     onMove: fn => m.on('move', fn), onClick: fn => m.on('click', e => fn(e.latlng.lat, e.latlng.lng)),
@@ -3131,19 +3147,54 @@ function leafletAdapter(el, c, z) {
       mk.on('drag', e => o.onDrag(i, e.latlng.lat, e.latlng.lng)); mk.on('dragend', () => o.onDragEnd(i)); mk.on('click', () => o.onClick(i)); marks.addLayer(mk); }); },
     setLabels(list) { labels.clearLayers(); list.forEach(l => labels.addLayer(LF.marker([l.lat, l.lon], { interactive: false, icon: LF.divIcon({ className: 'elen', html: `<span>${l.text}</span>`, iconSize: [0, 0] }) }))); },
     me(lat, lon) { me && me.remove(); me = LF.circleMarker([lat, lon], { radius: 7, color: '#fff', weight: 3, fillColor: '#1f6fd1', fillOpacity: 1 }).addTo(m); },
+    clearMap() { poly.setLatLngs([]); guide.setLatLngs([]); marks.clearLayers(); labels.clearLayers(); },
+    clearWalk,
+    setWalk(pts, fix, closed, panMode) {
+      const ll = (pts || []).map(p => [p.lat, p.lon]);
+      walkPoly.setLatLngs(closed && ll.length >= 3 ? ll : []);
+      walkLine.setLatLngs(!closed && ll.length ? (fix ? ll.concat([[fix.lat, fix.lon]]) : ll) : (closed ? ll : []));
+      if (walkStart) { walkStart.remove(); walkStart = null; }
+      if (ll.length) {
+        walkStart = LF.marker(ll[0], { interactive: false, icon: LF.divIcon({ className: 'wstart', html: '<span>S</span>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(m);
+      }
+      if (walkAcc) { walkAcc.remove(); walkAcc = null; }
+      if (walkMe) { walkMe.remove(); walkMe = null; }
+      if (fix && !closed) {
+        if (isFinite(fix.acc) && fix.acc > 0) walkAcc = LF.circle([fix.lat, fix.lon], { radius: fix.acc, color: '#38a3ff', weight: 1.5, opacity: 0.55, fillColor: '#38a3ff', fillOpacity: 0.16, interactive: false }).addTo(m);
+        walkMe = LF.circleMarker([fix.lat, fix.lon], { radius: 8, color: '#fff', weight: 3, fillColor: '#1f6fd1', fillOpacity: 1, interactive: false }).addTo(m);
+      }
+      if (panMode === 'fit' && closed && ll.length >= 3) {
+        m.fitBounds(walkPoly.getBounds(), { padding: [44, 44], maxZoom: 19 });
+      } else if (fix && (panMode === 'force' || (panMode === 'follow' && MAP.follow !== false))) {
+        m.setView([fix.lat, fix.lon], Math.max(m.getZoom(), 18), { animate: true });
+      } else if (panMode === 'fit' && ll.length) {
+        if (ll.length >= 2) m.fitBounds(LF.latLngBounds(ll), { padding: [44, 44], maxZoom: 19 });
+        else m.setView(ll[0], Math.max(m.getZoom(), 18));
+      }
+    },
     toggleLayer() { m.removeLayer(layers[li]); li = (li + 1) % layers.length; layers[li].addTo(m); return ['ภาพดาวเทียม', 'แผนที่ถนน'][li]; },
     resize: () => m.invalidateSize(), destroy: () => m.remove() };
 }
 function googleAdapter(el, c, z) {
   const g = google.maps;
   const m = new g.Map(el, { center: { lat: c.lat, lng: c.lon }, zoom: z, mapTypeId: 'hybrid', mapId: 'DEMO_MAP_ID', disableDefaultUI: true, gestureHandling: 'greedy', clickableIcons: false, tilt: 0, scaleControl: true });
+  m.addListener('dragstart', () => { MAP.follow = false; });
   const poly = new g.Polygon({ map: m, paths: [], strokeColor: '#f28c28', strokeWeight: 3, fillColor: '#f28c28', fillOpacity: 0.28, clickable: false });
   const guide = new g.Polyline({ map: m, path: [], strokeOpacity: 0, clickable: false, icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: 1, strokeColor: '#ffffff', scale: 2 }, offset: '0', repeat: '10px' }] });
-  let marks = [], labels = [], me = null; const types = ['hybrid', 'terrain', 'roadmap'], names = ['ภาพดาวเทียม Google', 'ภูมิประเทศ (เส้นชั้นความสูง)', 'แผนที่ถนน']; let ti = 0;
+  const walkPoly = new g.Polygon({ map: m, paths: [], strokeColor: '#ffd23f', strokeWeight: 3, fillColor: '#27c26c', fillOpacity: 0.28, clickable: false });
+  const walkLine = new g.Polyline({ map: m, path: [], strokeColor: '#38a3ff', strokeWeight: 4, strokeOpacity: 0.95, clickable: false });
+  let marks = [], labels = [], me = null, walkStart = null, walkAcc = null, walkMe = null;
+  const types = ['hybrid', 'terrain', 'roadmap'], names = ['ภาพดาวเทียม Google', 'ภูมิประเทศ (เส้นชั้นความสูง)', 'แผนที่ถนน']; let ti = 0;
   const AM = g.marker && g.marker.AdvancedMarkerElement;
   const mkEl = (cls, html) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
   const add = (lat, lon, el, drag) => AM ? new AM({ map: m, position: { lat, lng: lon }, content: el, gmpDraggable: !!drag }) : new g.Marker({ map: m, position: { lat, lng: lon }, draggable: !!drag, label: el.textContent });
   const clear = arr => arr.forEach(k => { if (AM) k.map = null; else k.setMap(null); });
+  const clearWalk = () => {
+    walkPoly.setPaths([]); walkLine.setPath([]);
+    if (walkStart) { clear([walkStart]); walkStart = null; }
+    if (walkAcc) { walkAcc.setMap(null); walkAcc = null; }
+    if (walkMe) { clear([walkMe]); walkMe = null; }
+  };
   return { kind: 'google',
     center: () => { const c = m.getCenter(); return { lat: c.lat(), lon: c.lng() }; }, setView: (lat, lon, zz) => { m.setCenter({ lat, lng: lon }); m.setZoom(zz); },
     onMove: fn => m.addListener('center_changed', fn), onClick: fn => m.addListener('click', e => fn(e.latLng.lat(), e.latLng.lng())),
@@ -3152,6 +3203,26 @@ function googleAdapter(el, c, z) {
       k.addListener('drag', e => o.onDrag(i, e.latLng.lat(), e.latLng.lng())); k.addListener('dragend', () => o.onDragEnd(i)); k.addListener(AM ? 'gmp-click' : 'click', () => o.onClick(i)); return k; }); },
     setLabels(list) { clear(labels); labels = list.map(l => add(l.lat, l.lon, mkEl('elen g', `<span>${l.text}</span>`))); },
     me(lat, lon) { if (me) clear([me]); me = add(lat, lon, mkEl('medot', '')); },
+    clearMap() { poly.setPaths([]); guide.setPath([]); clear(marks); marks = []; clear(labels); labels = []; },
+    clearWalk,
+    setWalk(pts, fix, closed, panMode) {
+      const path = (pts || []).map(p => ({ lat: p.lat, lng: p.lon }));
+      walkPoly.setPaths(closed && path.length >= 3 ? path : []);
+      walkLine.setPath(!closed && path.length ? (fix ? path.concat([{ lat: fix.lat, lng: fix.lon }]) : path) : (closed ? path : []));
+      if (walkStart) { clear([walkStart]); walkStart = null; }
+      if (path.length) walkStart = add(path[0].lat, path[0].lng, mkEl('wstart', '<span>S</span>'), false);
+      if (walkAcc) { walkAcc.setMap(null); walkAcc = null; }
+      if (walkMe) { clear([walkMe]); walkMe = null; }
+      if (fix && !closed) {
+        if (isFinite(fix.acc) && fix.acc > 0) walkAcc = new g.Circle({ map: m, center: { lat: fix.lat, lng: fix.lon }, radius: fix.acc, strokeColor: '#38a3ff', strokeWeight: 1.5, strokeOpacity: 0.55, fillColor: '#38a3ff', fillOpacity: 0.16, clickable: false });
+        walkMe = add(fix.lat, fix.lon, mkEl('medot', ''), false);
+      }
+      if (fix && (panMode === 'force' || (panMode === 'follow' && MAP.follow !== false))) {
+        m.setCenter({ lat: fix.lat, lng: fix.lon }); if (m.getZoom() < 18) m.setZoom(18);
+      } else if (panMode === 'fit' && path.length) {
+        const b = new g.LatLngBounds(); path.forEach(p => b.extend(p)); m.fitBounds(b, 44);
+      }
+    },
     toggleLayer() { ti = (ti + 1) % types.length; m.setMapTypeId(types[ti]); return names[ti]; },
     resize: () => {}, destroy: () => { el.innerHTML = ''; } };
 }
@@ -3161,36 +3232,70 @@ function setMeasureMode(m) {
   ['walk', 'cam', 'map', 'coord'].forEach(k => { $('#mm-' + k).style.display = k === m ? '' : 'none'; });
   if (m === 'cam') camCaps();
   if (m !== 'walk') stopGPS();
+  if (m === 'walk') MAP.follow = true;
   if (S.step === 1) showStep1View();
 }
 function showStep1View() {
-  const map = measureMode === 'map';
-  $('#vmap').style.display = map ? 'block' : 'none'; $('#mapUI').style.display = map ? '' : 'none'; $('#view').classList.toggle('mapmode', map);
-  $('#v2d').style.display = map ? 'none' : 'block';
-  $('#empty2d').style.display = !map && !S.pts.length ? 'grid' : 'none';
-  if (map) { initMap(); setTimeout(() => { MAP.m && MAP.m.resize(); }, 60); } else drawGPS();
+  const isMap = measureMode === 'map', isWalk = measureMode === 'walk', useSat = (isMap || isWalk) && !MAP.noLib;
+  $('#vmap').style.display = useSat ? 'block' : 'none';
+  $('#mapUI').style.display = isMap ? '' : 'none';
+  $('#walkMapUI').style.display = isWalk && useSat ? '' : 'none';
+  $('#view').classList.toggle('mapmode', isMap);
+  $('#v2d').style.display = useSat ? 'none' : 'block';
+  $('#empty2d').style.display = !useSat && !S.pts.length ? 'grid' : 'none';
+  if (useSat) {
+    initMap().then(() => {
+      if (!MAP.m) return;
+      if (isWalk) { MAP.m.clearMap(); drawWalkMap('fit'); }
+      else { MAP.m.clearWalk(); drawMapPoly(); mapCross(); }
+      setTimeout(() => { MAP.m && MAP.m.resize(); }, 60);
+    });
+  } else drawGPS();
+}
+function drawWalkMap(panMode) {
+  if (!MAP.m || measureMode !== 'walk') return;
+  MAP.m.setWalk(S.pts || [], lastFix, S.closed, panMode || 'follow');
 }
 async function initMap() {
   const want = useG('maps') ? 'google' : 'leaflet';
   if (MAP.m && MAP.kind === want) return;
   if (MAP.m) { MAP.m.destroy(); MAP.m = null; $('#vmap').innerHTML = ''; $('#vmap').className = ''; }
   if (!S.mpts) S.mpts = [];
-  const c0 = S.mpts.length ? S.mpts[S.mpts.length - 1] : (S.pts.length ? S.pts[0] : { lat: 14.8799, lon: 102.0145 }), z = S.mpts.length ? 17 : 16;
+  const c0 = lastFix || (S.mpts.length ? S.mpts[S.mpts.length - 1] : (S.pts.length ? S.pts[S.pts.length - 1] : { lat: 14.8799, lon: 102.0145 })), z = (lastFix || S.mpts.length || S.pts.length) ? 18 : 16;
   let ad = null;
   if (want === 'google') {
     try { await loadGoogle(); ad = googleAdapter($('#vmap'), c0, z); GST.maps = 'ok'; $('#mapNote').style.display = 'none'; }
     catch (e) { GST.maps = 'error'; GST.err = 'โหลด Google Maps ไม่ได้ — ใช้แผนที่ฟรีแทน (หน้าตัวอย่างใน Claude บล็อก Google; ต้องฝากเว็บ https)'; toast('โหลด Google Maps ไม่ได้ ใช้แผนที่ฟรีแทน'); }
     renderGStatus();
   }
-  if (!ad) { if (!window.L) { $('#mapNote').style.display = 'block'; $('#mapNote').textContent = 'โหลดแผนที่ไม่ได้ — ใช้ “⌨ ใส่พิกัด” แทน'; return; } ad = leafletAdapter('vmap', c0, z); }
-  MAP.m = ad; MAP.kind = ad.kind; $('#mapSrc').textContent = ad.kind === 'google' ? 'Google Maps' : 'Esri / OSM';
-  ad.onMove(mapCross); ad.onClick((lat, lon) => { if ($('#mapTap').checked) addMapPt(lat, lon); });
-  drawMapPoly(); mapCross();
-  if (!S.mpts.length && !S.pts.length) mapLocate(true);
+  if (!ad) {
+    if (!window.L) {
+      MAP.noLib = true;
+      $('#mapNote').style.display = 'block'; $('#mapNote').textContent = 'โหลดแผนที่ไม่ได้ — ใช้ “⌨ ใส่พิกัด” แทน';
+      if (measureMode === 'walk') { $('#vmap').style.display = 'none'; $('#walkMapUI').style.display = 'none'; $('#v2d').style.display = 'block'; drawGPS(); }
+      return;
+    }
+    ad = leafletAdapter('vmap', c0, z);
+  }
+  MAP.noLib = false; MAP.m = ad; MAP.kind = ad.kind;
+  const srcTxt = ad.kind === 'google' ? 'ภาพดาวเทียม Google' : 'ภาพดาวเทียม Esri';
+  $('#mapSrc').textContent = ad.kind === 'google' ? 'Google Maps' : 'Esri / OSM';
+  if ($('#wSrc')) $('#wSrc').textContent = srcTxt;
+  ad.onMove(() => { if (measureMode === 'map') mapCross(); });
+  ad.onClick((lat, lon) => { if (measureMode === 'map' && $('#mapTap').checked) addMapPt(lat, lon); });
+  if (measureMode === 'map') { drawMapPoly(); mapCross(); } else { drawWalkMap('fit'); }
+  if (!S.mpts.length && !S.pts.length && !lastFix) mapLocate(true);
 }
 function mapLocate(quiet) {
   if (!navigator.geolocation || !MAP.m) return;
-  try { navigator.geolocation.getCurrentPosition(p => { MAP.m.setView(p.coords.latitude, p.coords.longitude, 18); MAP.m.me(p.coords.latitude, p.coords.longitude); },
+  try { navigator.geolocation.getCurrentPosition(p => {
+    const lat = p.coords.latitude, lon = p.coords.longitude;
+    MAP.m.setView(lat, lon, 18);
+    if (measureMode === 'walk') {
+      if (!lastFix) lastFix = { lat, lon, acc: p.coords.accuracy, alt: p.coords.altitude, altAcc: p.coords.altitudeAccuracy, t: Date.now() };
+      MAP.follow = true; drawWalkMap('force');
+    } else { MAP.m.me(lat, lon); }
+  },
     () => { if (!quiet) toast('ใช้ตำแหน่งปัจจุบันไม่ได้ — เลื่อนแผนที่ไปที่แปลงเอง'); }, { enableHighAccuracy: true, timeout: 10000 }); } catch (e) { if (!quiet) toast('ใช้ตำแหน่งปัจจุบันไม่ได้'); }
 }
 function mPoly() { const P = project(S.mpts); return { P, area: S.mpts.length >= 3 ? polyArea(P.xy) : 0 }; }
@@ -3286,8 +3391,9 @@ function coordGo() {
   closeField(); fetchDEM();
 }
 
-/* 2D GPS canvas */
+/* 2D GPS canvas (fallback) + live satellite walk map sync */
 function drawGPS() {
+  if (measureMode === 'walk' && MAP.m) drawWalkMap('follow');
   const cv = $('#v2d'), dpr = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
   if (!w || !h) return;
   cv.width = w * dpr; cv.height = h * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -4749,7 +4855,7 @@ function go(step) {
   const view = $('#view');
   view.classList.toggle('noview', step === 0 && !is3d); view.classList.toggle('home3d', step === 0 && is3d);
   $('#v3d').style.display = is3d ? 'block' : 'none';
-  if (is3d || step === 0) { view.classList.remove('mapmode'); $('#v2d').style.display = 'none'; $('#vmap').style.display = 'none'; $('#mapUI').style.display = 'none'; $('#empty2d').style.display = 'none'; }
+  if (is3d || step === 0) { view.classList.remove('mapmode'); $('#v2d').style.display = 'none'; $('#vmap').style.display = 'none'; $('#mapUI').style.display = 'none'; $('#walkMapUI').style.display = 'none'; $('#empty2d').style.display = 'none'; }
   const tools = is3d && R.ok && step > 0;
   $('#legend3d').style.display = tools ? '' : 'none'; $('#hint3d').style.display = tools ? '' : 'none'; $('#vtools').style.display = tools ? 'flex' : 'none'; $('#hcomp').style.display = is3d && R.ok ? 'grid' : 'none';
   if (step === 1) showStep1View();
@@ -4798,7 +4904,7 @@ function setMode(m) {
 }
 
 $$('#steps button').forEach(b => b.addEventListener('click', () => go(+b.dataset.step)));
-$('#bStart').addEventListener('click', () => { if (watchId !== null && gpsMode === 'track') { stopGPS(); gpsUI('off', 'หยุดชั่วคราว · ' + S.pts.length + ' จุด'); return; } startGPS('track'); if (watchId !== null) $('#bStart').textContent = '⏸ หยุดชั่วคราว'; });
+$('#bStart').addEventListener('click', () => { if (watchId !== null && gpsMode === 'track') { stopGPS(); gpsUI('off', 'หยุดชั่วคราว · ' + S.pts.length + ' จุด'); return; } MAP.follow = true; startGPS('track'); if (watchId !== null) $('#bStart').textContent = '⏸ หยุดชั่วคราว'; });
 $('#bPin').addEventListener('click', () => { pinBuf = []; startGPS('pin'); });
 $('#bClose').addEventListener('click', closeField);
 $('#bHpin').addEventListener('click', () => { pinBuf = []; startGPS('hpin'); });
@@ -4818,6 +4924,8 @@ $('#mClear').addEventListener('click', () => { reopen(); S.mpts = []; save(); dr
 $('#mapDone').addEventListener('click', finishMap); $('#mDone2').addEventListener('click', finishMap);
 $('#mLoc').addEventListener('click', () => mapLocate(false));
 $('#mLayer').addEventListener('click', () => { if (!MAP.m) return; toast(MAP.m.toggleLayer()); });
+$('#wLoc').addEventListener('click', () => { MAP.follow = true; if (lastFix && MAP.m) { drawWalkMap('force'); } else { mapLocate(false); } });
+$('#wLayer').addEventListener('click', () => { if (!MAP.m) return; const nm = MAP.m.toggleLayer(); if ($('#wSrc')) $('#wSrc').textContent = nm; toast(nm); });
 $('#utmZone').addEventListener('change', () => { mapCross(); renderMapInfo(); });
 $('#mapList').addEventListener('click', e => { const b = e.target.closest('button[data-rm]'); if (!b) return; reopen(); S.mpts.splice(+b.dataset.rm, 1); save(); drawMapPoly(); mapCross(); });
 $('#vDel').addEventListener('click', () => { if (MAP.sel == null) return; reopen(); S.mpts.splice(MAP.sel, 1); MAP.sel = null; save(); drawMapPoly(); mapCross(); $('#vtxMenu').style.display = 'none'; });
@@ -4826,7 +4934,7 @@ $('#vClose').addEventListener('click', () => { $('#vtxMenu').style.display = 'no
 $('#cGo').addEventListener('click', coordGo);
 $('#fImport').addEventListener('change', e => { const fl = e.target.files[0]; if (fl) importFile(fl); e.target.value = ''; });
 $('#bUndo').addEventListener('click', () => { if (measureMode === 'map') { $('#mUndo').click(); return; } if (S.closed) { S.closed = false; L = null; R.group && (disposeGroup(R.group), R.group = null); } S.pts.pop(); afterPts(); });
-$('#bClear').addEventListener('click', () => { stopGPS(); clearInterval(demoTimer); S.crop = { status: 'none' }; S.obs = {}; S.diary = []; S.meas = []; S.pts = []; S.hpts = []; S.mpts = []; S.src = null; S.elevSrc = null; if (MAP.m) drawMapPoly(); S.closed = false; L = null; lastFix = null; if (R.group) { disposeGroup(R.group); R.group = null; } save(); updateFieldStats(); drawGPS(); gpsUI('off', 'ยังไม่เริ่ม'); $('#gpsAcc').textContent = ''; });
+$('#bClear').addEventListener('click', () => { stopGPS(); clearInterval(demoTimer); S.crop = { status: 'none' }; S.obs = {}; S.diary = []; S.meas = []; S.pts = []; S.hpts = []; S.mpts = []; S.src = null; S.elevSrc = null; if (MAP.m) { MAP.m.clearMap(); MAP.m.clearWalk(); } S.closed = false; L = null; lastFix = null; if (R.group) { disposeGroup(R.group); R.group = null; } save(); updateFieldStats(); drawGPS(); gpsUI('off', 'ยังไม่เริ่ม'); $('#gpsAcc').textContent = ''; });
 $('#bNext1').addEventListener('click', () => go(2));
 $('#bNext2').addEventListener('click', () => go(3));
 $('#tPlants').addEventListener('click', () => { R.showPlants = !R.showPlants; if (R.plantG) R.plantG.visible = R.showPlants; $('#tPlants').classList.toggle('on', !R.showPlants); });
