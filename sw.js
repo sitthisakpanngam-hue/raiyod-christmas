@@ -1,5 +1,5 @@
-const CACHE = 'raiyod-xmas-v4';
-const ASSETS = ['./', './index.html', './pipe-plan.js', './slope-tools.js', './manifest.json', './favicon.svg', './icon-192.png', './icon-512.png'];
+const CACHE = 'raiyod-xmas-v5';
+const ASSETS = ['./', './index.html', './pipe-plan.js', './slope-tools.js', './bim-boq.js', './manifest.json', './favicon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(

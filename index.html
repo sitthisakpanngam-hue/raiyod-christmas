@@ -116,6 +116,34 @@ body.arxr #view{background:transparent}
 .lvQual.info{background:#eaf1fb;color:#1d5fa8}
 .lvLoopBox{margin-top:10px;padding:11px 12px;border-radius:12px;background:var(--paper);border:1px solid var(--line)}
 .lvLoopBox .sect{margin:0 0 6px}
+/* ---- BIM 3D X-ray toolbar & Live Editable BOQ ---- */
+.bimbar{position:absolute;left:10px;right:10px;top:10px;z-index:8;display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:6px 8px;border-radius:14px;background:rgba(255,255,255,.94);border:1px solid rgba(25,75,155,.22);box-shadow:0 6px 20px rgba(15,35,70,.18);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.bimbar::-webkit-scrollbar{display:none}
+.bimbar button{flex:none;border:1px solid #d5dfec;background:#f4f7fb;color:#1d3557;border-radius:9px;padding:6px 10px;font:600 12.5px 'Prompt',sans-serif;white-space:nowrap;cursor:pointer}
+.bimbar button.on{background:#1b56b3;border-color:#1b56b3;color:#fff;box-shadow:0 2px 8px rgba(27,86,179,.28)}
+.bimbar button.boqgo{background:#178a55;border-color:#178a55;color:#fff}
+.bimbar button.bimx{background:#fff;color:#666;padding:6px 9px;margin-left:auto}
+.boqPills{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px}
+.boqPills span{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:99px;background:#e6f4ec;color:#176b3a}
+.boqPills span.warn{background:#fff3d6;color:#8a5600}
+.boqKpi{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0 12px}
+.boqKpi>div{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:9px 11px}
+.boqKpi .l{font-size:11.5px;color:var(--muted)}
+.boqKpi .v{font:700 17px 'IBM Plex Mono',monospace;color:var(--ink)}
+.boqKpi .v.hi{color:#178a55}
+.boqWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:6px -4px 0;padding:0 4px}
+.boqTbl{width:100%;min-width:560px;border-collapse:collapse;font-size:12.5px}
+.boqTbl th{font-size:11px;color:var(--muted);font-weight:600;text-align:right;padding:7px 5px;border-bottom:2px solid var(--line);white-space:nowrap}
+.boqTbl th:first-child,.boqTbl td:first-child{text-align:left}
+.boqTbl td{padding:7px 5px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle}
+.boqTbl tr.cat td{background:#f2f6fb;color:#1d4278;font-weight:700;text-align:left;padding:6px 8px;font-size:12px}
+.boqTbl tr.off{opacity:.45}
+.boqTbl tr.hilite{background:#fff8db}
+.boqTbl .nm{font-weight:600;color:var(--ink);display:block;line-height:1.3}
+.boqTbl .sp{font-size:11px;color:var(--muted);display:block;line-height:1.3}
+.boqInp{width:62px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;font:600 12.5px 'IBM Plex Mono',monospace;text-align:right}
+.boqInp.pr{width:76px}
+.boqInp:focus{outline:2px solid #1b56b3;border-color:#1b56b3}
 .clAng{position:absolute;left:50%;top:calc(50% + 50px);transform:translateX(-50%);background:rgba(10,20,14,.7);color:#fff;border-radius:14px;padding:8px 16px;font:700 28px 'IBM Plex Mono',monospace;z-index:3}
 .clHz{position:absolute;left:0;right:0;height:2px;background:rgba(255,210,63,.85);z-index:2;top:50%;pointer-events:none}
 .dzh{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px}.dzh .tag{margin-left:auto;white-space:nowrap}
@@ -2028,8 +2056,18 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <div class="dsrec" id="dspRec"></div>
       <div class="dspt"><button id="dspDim" class="on">📏 แสดงขนาด</button><button id="dspMeas">📐 วัดระยะ</button><button id="dspZoom">🔍 ดูใกล้</button><button id="dspReset">↺ ค่าเดิม</button></div>
     </div>
+    <div class="bimbar" id="bimBar" style="display:none">
+      <button id="bmLabels" class="on" title="แสดงเลขเส้นท่อและขนาด">123 เลขท่อ</button>
+      <button id="bmZones" class="on" title="แสดงป้ายโซน">ป้ายโซน</button>
+      <button id="bmGround" class="on" title="สลับดิน X-ray / ซ่อนดิน / ดินจริง">X-ray ดิน</button>
+      <button id="bmPipesOnly" title="ซ่อนเทปน้ำหยด ดูเฉพาะท่อเมน–รอง">เฉพาะท่อเมน/รอง</button>
+      <button id="bmLift" class="on" title="ยกแนวท่อและข้อต่อสีเหลืองขึ้นให้ดูชัด">⬆ ยกท่อ</button>
+      <button id="bmBOQ" class="boqgo" title="เปิดตารางถอดราคา BOQ">🧾 ตาราง BOQ</button>
+      <button id="bmClose" class="bimx" title="ออกจากโหมด BIM">✕</button>
+    </div>
     <div class="vtools" id="vtools" style="display:none">
       <button id="tShow" title="โชว์ไร่ 3D เต็มจอ"><span style="font-size:17px;line-height:1">⛶</span><span>เต็มจอ</span></button>
+      <button id="tBIM" title="โหมด BIM 3D X-ray แนวท่อ + ตาราง BOQ"><span style="font-size:17px;line-height:1">📐</span><span>BIM ท่อ</span></button>
       <button id="tOver" title="มุมมองรวม"><svg class="ic"><use href="#i-globe"/></svg><span>ภาพรวม</span></button>
       <button id="tSat" title="ภาพดาวเทียมพื้นที่จริงรอบไร่" class="on more"><svg class="ic"><use href="#i-map"/></svg><span>แผนที่จริง</span></button>
       <button id="tAR" title="กล้อง AR ในพื้นที่จริง" class="arbtn"><svg class="ic"><use href="#i-cam"/></svg><span>กล้อง AR</span></button>
@@ -2666,6 +2704,7 @@ import { Sky } from 'three/addons/objects/Sky.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PE_TABLE, computePipeRouting, analyzePipeHydraulics, comparePipeTopologies, buildPipeBOM } from './pipe-plan.js';
 import { calcLaserBSFS, calcReciprocalTilt, evaluateLoopClosure, adjustLoopClosure, evaluatePointGeometry, parseElevationImport, averageGPSAltitude, fuseDemAndGps } from './slope-tools.js';
+import { extractBimNetwork, buildInteractiveBOQ, formatBOQCsv } from './bim-boq.js';
 
 /* ================= helpers ================= */
 const $ = s => document.querySelector(s);
@@ -2694,9 +2733,10 @@ try { const s = JSON.parse(localStorage.getItem('raidrop-v1')); if (s && s.set) 
 if (!S.crop) S.crop = { status: S.closed ? 'planted' : 'none' };
 if (!Array.isArray(S.lvl)) S.lvl = [];
 if (!Array.isArray(S.pc)) S.pc = [];
+if (!S.boq || typeof S.boq !== 'object') S.boq = {};
 if (!S.ai) S.ai = { prov: 'free', key: '', hist: [] };
 if (!S.ai.key && (S.ai.prov === 'gemini' || S.ai.prov === 'claude')) S.ai.prov = 'free';
-function save() { try { localStorage.setItem('raidrop-v1', JSON.stringify({ crop: S.crop, obs: S.obs, diary: S.diary, ui: S.ui, g: S.g, ai: S.ai, pc: S.pc, costs: S.costs, sales: S.sales, prices: S.prices, digs: S.digs, seasons: S.seasons, mg: S.mg, pts: S.pts, hpts: S.hpts, lvl: S.lvl, meas: S.meas, mpts: S.mpts, src: S.src, elevSrc: S.elevSrc, closed: S.closed, set: S.set, mode: S.mode })); } catch (e) {} }
+function save() { try { localStorage.setItem('raidrop-v1', JSON.stringify({ crop: S.crop, obs: S.obs, diary: S.diary, ui: S.ui, g: S.g, ai: S.ai, pc: S.pc, boq: S.boq, costs: S.costs, sales: S.sales, prices: S.prices, digs: S.digs, seasons: S.seasons, mg: S.mg, pts: S.pts, hpts: S.hpts, lvl: S.lvl, meas: S.meas, mpts: S.mpts, src: S.src, elevSrc: S.elevSrc, closed: S.closed, set: S.set, mode: S.mode })); } catch (e) {} }
 
 /* ================= geometry ================= */
 function project(pts) {
@@ -3934,7 +3974,164 @@ function build3D() {
   R.envHour = -99; updateLighting(true);
   buildSunPath(); R.satMesh = null; buildSatGround(g);
   R.lvG = null; lvMarkers(); R.dimG = null; if (R.dimOn && document.body.classList.contains('designing')) { buildDims(); dimEmph(DS.k); } R.measG = null;
+  buildBimOverlay(g);
+  applyBimView();
   if (!R.keepCam) fitCamera('overview'); R.keepCam = false;
+}
+R.bim = { on: false, labels: true, zones: true, ground: 'xray', pipesOnly: false, lift: true };
+function bimSprite(text, bg, fg = '#fff', w = 280, h = 68, fontPx = 26) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  x.fillStyle = bg;
+  x.beginPath(); if (x.roundRect) x.roundRect(4, 4, w - 8, h - 8, 16); else x.rect(4, 4, w - 8, h - 8); x.fill();
+  x.strokeStyle = 'rgba(255,255,255,.65)'; x.lineWidth = 3; x.stroke();
+  x.fillStyle = fg; x.font = `700 ${fontPx}px Prompt, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(text, w / 2, h / 2 + 1);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false, toneMapped: false }));
+}
+function buildBimOverlay(g) {
+  R.bimG = null; R.bimGrid = null; R.bimMainG = null; R.bimNodesG = null; R.bimLblG = null; R.bimZoneG = null;
+  if (!L) return;
+  const net = extractBimNetwork({ routing: L.pipe, hydraulics: L.hyd, rows: L.rows, zones: L.zones, pump: L.pump, set: S.set });
+  L.bim = net;
+  const root = new THREE.Group(); root.visible = false; root.userData.arHide = true;
+  const span = Math.max(L.W || 40, L.H || 40, 30);
+  const k = clamp(span / 75, 0.85, 3.2);
+
+  // Subtle architectural CAD grid for X-ray / hide-ground views
+  const gridSz = Math.ceil(span * 1.8 / 10) * 10;
+  const grid = new THREE.GridHelper(gridSz, Math.max(10, Math.round(gridSz / 10)), 0x7b98bd, 0xcad7e8);
+  grid.position.set(L.W / 2, -0.04, -L.H / 2);
+  root.add(grid);
+
+  // High-contrast BIM pipe tubes (main = royal blue, submain = teal)
+  const mainG = new THREE.Group();
+  const matMain = new THREE.MeshStandardMaterial({ color: '#1b56b3', roughness: 0.35, metalness: 0.25 });
+  const matSub = new THREE.MeshStandardMaterial({ color: '#0d9488', roughness: 0.35, metalness: 0.2 });
+  const subPts = L.pipe && Array.isArray(L.pipe.sub) ? L.pipe.sub : L.sub || [];
+  net.segments.forEach(seg => {
+    if (seg.kind === 'main') {
+      groundPipe(mainG, seg.p1, seg.p2, 0.11 * k, '#1b56b3', 0.12);
+    } else if (seg.kind === 'sub') {
+      const z = L.zones[seg.zoneId];
+      const zr = z && z.rows ? z.rows : [];
+      for (let i = 1; i < zr.length; i++) {
+        const a = subPts[zr[i - 1]], b = subPts[zr[i]];
+        if (a && b) groundPipe(mainG, a, b, 0.08 * k, '#0d9488', 0.1);
+      }
+      if (zr.length === 1 && seg.p1 && seg.p2) groundPipe(mainG, seg.p1, seg.p2, 0.08 * k, '#0d9488', 0.1);
+    }
+  });
+  // Keep reference materials clean if unused
+  matMain.dispose(); matSub.dispose();
+  root.add(mainG);
+
+  // Yellow MEP/BIM fitting nodes (pump, elbows, tees, zone valves, air valve, flush ends)
+  const nodesG = new THREE.Group();
+  const nodeGeo = new THREE.BoxGeometry(0.42 * k, 0.42 * k, 0.42 * k);
+  const nodeMat = new THREE.MeshStandardMaterial({ color: '#ffd60a', emissive: '#b58100', emissiveIntensity: 0.35, roughness: 0.25, metalness: 0.2 });
+  const pumpMat = new THREE.MeshStandardMaterial({ color: '#ff6b35', emissive: '#992d08', emissiveIntensity: 0.3, roughness: 0.3 });
+  const avMat = new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0369a1', emissiveIntensity: 0.3, roughness: 0.3 });
+  net.nodes.forEach(nd => {
+    const h = hz(nd.x, nd.y);
+    const m = new THREE.Mesh(nodeGeo, nd.kind === 'pump' ? pumpMat : nd.kind === 'airValve' ? avMat : nodeMat);
+    m.position.set(nd.x, h + 0.24 * k, -nd.y);
+    nodesG.add(m);
+  });
+  root.add(nodesG);
+
+  // 123 Numbered pipe segment sprites (M1, S1, ...)
+  const lblG = new THREE.Group();
+  net.segments.forEach(seg => {
+    const [mx, my] = seg.mid;
+    const h = hz(mx, my);
+    const sp = bimSprite(
+      `${seg.code} · PE${seg.diameterMm} (${seg.lenM}ม.)`,
+      seg.kind === 'main' ? 'rgba(27,86,179,.94)' : 'rgba(13,148,136,.92)',
+      '#fff', 320, 64, 25
+    );
+    sp.position.set(mx, h + 1.8 * k, -my);
+    sp.scale.set(4.6 * k, 0.92 * k, 1);
+    sp.renderOrder = 8;
+    lblG.add(sp);
+  });
+  root.add(lblG);
+
+  // Zone badges (Z1, Z2, ...)
+  const zoneG = new THREE.Group();
+  net.zoneLabels.forEach(zl => {
+    const h = hz(zl.x, zl.y);
+    const col = ZC[zl.zoneId % ZC.length] || '#1b56b3';
+    const sp = bimSprite(`${zl.code} · ${f(zl.areaRai, 1)} ไร่ · ${f(zl.tapeM)}ม.`, col, '#fff', 300, 64, 24);
+    sp.position.set(zl.x, h + 2.7 * k, -zl.y);
+    sp.scale.set(4.8 * k, 1.02 * k, 1);
+    sp.renderOrder = 7;
+    zoneG.add(sp);
+  });
+  root.add(zoneG);
+
+  g.add(root);
+  R.bimG = root; R.bimGrid = grid; R.bimMainG = mainG; R.bimNodesG = nodesG; R.bimLblG = lblG; R.bimZoneG = zoneG;
+}
+function applyBimView() {
+  const b = R.bim, on = !!(b && b.on && R.group && !AR.on);
+  const bar = $('#bimBar');
+  if (bar) bar.style.display = on && R.is3d && S.step > 0 ? 'flex' : 'none';
+  if ($('#tBIM')) $('#tBIM').classList.toggle('on', on);
+  if (!R.group) return;
+
+  if (R.bimG) R.bimG.visible = on;
+  if (!on) {
+    if (R.fieldMesh) R.fieldMesh.visible = true;
+    if (R.fieldMat) { R.fieldMat.transparent = false; R.fieldMat.opacity = 1; R.fieldMat.depthWrite = true; R.fieldMat.needsUpdate = true; }
+    if (R.ridge) { R.ridge.visible = true; R.ridge.material.transparent = false; R.ridge.material.opacity = 1; R.ridge.material.depthWrite = true; R.ridge.material.needsUpdate = true; }
+    if (R.tape) R.tape.visible = true;
+    if (R.plantG) R.plantG.visible = R.showPlants;
+    applySatVisibility();
+    return;
+  }
+
+  // Sync toolbar button states
+  if ($('#bmLabels')) $('#bmLabels').classList.toggle('on', b.labels);
+  if ($('#bmZones')) $('#bmZones').classList.toggle('on', b.zones);
+  if ($('#bmPipesOnly')) $('#bmPipesOnly').classList.toggle('on', b.pipesOnly);
+  if ($('#bmLift')) $('#bmLift').classList.toggle('on', b.lift);
+  const gb = $('#bmGround');
+  if (gb) {
+    gb.classList.toggle('on', b.ground !== 'solid');
+    gb.textContent = b.ground === 'xray' ? 'X-ray ดิน' : b.ground === 'hide' ? 'ซ่อนดิน' : 'ดินจริง';
+  }
+
+  const isXray = b.ground === 'xray', isHide = b.ground === 'hide';
+  if (R.bimGrid) R.bimGrid.visible = isXray || isHide;
+  if (R.fieldMesh) R.fieldMesh.visible = !isHide;
+  if (R.fieldMat) {
+    R.fieldMat.transparent = isXray;
+    R.fieldMat.opacity = isXray ? 0.24 : 1;
+    R.fieldMat.depthWrite = !isXray;
+    R.fieldMat.needsUpdate = true;
+  }
+  if (R.ridge) {
+    R.ridge.visible = !isHide;
+    R.ridge.material.transparent = isXray;
+    R.ridge.material.opacity = isXray ? 0.22 : 1;
+    R.ridge.material.depthWrite = !isXray;
+    R.ridge.material.needsUpdate = true;
+  }
+  if (R.plantG) R.plantG.visible = !isXray && !isHide && R.showPlants;
+  if (isXray || isHide) {
+    if (R.satMesh) R.satMesh.visible = false;
+    (R.fakeScenery || []).forEach(o => { if (o) o.visible = false; });
+  } else {
+    applySatVisibility();
+  }
+  if (R.tape) R.tape.visible = !b.pipesOnly;
+  if (R.bimLblG) R.bimLblG.visible = b.labels;
+  if (R.bimZoneG) R.bimZoneG.visible = b.zones;
+  const liftY = b.lift ? 0.48 : 0.05;
+  if (R.bimMainG) R.bimMainG.position.y = liftY;
+  if (R.bimNodesG) R.bimNodesG.position.y = liftY;
 }
 function buildPlants() {
   if (!R.group || !L) return;
@@ -4861,6 +5058,7 @@ function go(step) {
   if (step === 1) showStep1View();
   if (step > 1 && !R.ok) { $('#empty2d').style.display = 'grid'; $('#empty2d').innerHTML = '<div><b>อุปกรณ์นี้แสดงผล 3D ไม่ได้</b>ระบบคำนวณและควบคุมยังใช้งานได้ตามปกติ</div>'; }
   if (is3d) { setTimeout(resize3D, 30); if (!R.group) build3D(); }
+  applyBimView();
   if (step === 0) renderHome();
   if (step === 3) { renderControl(); renderCharts(); renderLog(); renderWeather(); }
   if (step === 4) { setTimeout(renderGrowth, 30); }
@@ -6378,15 +6576,19 @@ function renderDZ() {
   const el = $('#dzList'); if (!el) return;
   if (!L) { el.innerHTML = '<div class="small" style="padding:8px 0">วัดแปลงก่อน แล้วระบบจะออกแบบให้</div>'; $('#dzScore').textContent = '—'; return; }
   const st = S.set, Z = dzStatus(), e = Z.e;
-  const IC = { row: 'i-compass', space: 'i-ruler', emit: 'i-drop', zone: 'i-layers', pipe: 'i-pipe', lvl: 'i-top', bom: 'i-list' };
-  const row = (k, ico, bg, t, v, s2) => `<button class="dzrow" data-dz="${k}"><span class="ico${k === 'emit' || k === 'pipe' ? ' w' : ''}"><svg class="ic"><use href="#${IC[k]}"/></svg></span><span class="tx"><b>${t}</b><span>${v}</span></span><span class="st ${s2[0]}">${s2[1]}</span><span class="chev">›</span></button>`;
+  const IC = { row: 'i-compass', space: 'i-ruler', emit: 'i-drop', zone: 'i-layers', pipe: 'i-pipe', bim: 'i-layers', lvl: 'i-top', bom: 'i-list' };
+  const row = (k, ico, bg, t, v, s2) => `<button class="dzrow" data-dz="${k}"><span class="ico${k === 'emit' || k === 'pipe' || k === 'bim' ? ' w' : ''}"><svg class="ic"><use href="#${IC[k]}"/></svg></span><span class="tx"><b>${t}</b><span>${v}</span></span><span class="st ${s2[0]}">${s2[1]}</span><span class="chev">›</span></button>`;
   const sideThai = { left: 'ฝั่งซ้าย', center: 'กลางแปลง', right: 'ฝั่งขวา' }[(L.pipe && L.pipe.subSide) || st.subSide || 'left'] || 'ฝั่งซ้าย';
   const pipeSub = L.hyd ? `ท่อรอง${sideThai} · เมน PE ${L.hyd.mainPE[0]} · รอง PE ${L.hyd.subPE[0]} · ${f(L.hyd.worstMinBar, 2)}–${f(L.hyd.worstMaxBar, 2)} บาร์` : `ท่อรอง${sideThai}`;
+  const boq = buildInteractiveBOQ({ routing: L.pipe, hydraulics: L.hyd, rows: L.rows, zones: L.zones, set: st, overrides: S.boq });
+  const bimNodesN = L.bim ? L.bim.summary.nodeCount : L.zones.length + 2;
+  const bimSub = `รวม ฿${f(boq.grandTotalThb)} · ฿${f(boq.perRaiThb)}/ไร่ · ${bimNodesN} จุดข้อต่อ`;
   el.innerHTML = row('row', '🧭', '#eaf1fb', 'แนวร่อง', `${rowName(L.rowAz)} · ${f(L.rowAz)}°`, Z.rw)
     + row('space', '↔️', '#eef4ec', 'ระยะร่อง × ระยะต้น', `${f(st.rowSp, 2)} × ${f(st.plantSp, 2)} ม. · ${f(e.plantsRai)} ต้น/ไร่`, Z.sp)
     + row('emit', '💧', '#e6f1fb', 'ระยะหัวหยด', `ทุก ${f(st.emSp * 100)} ซม. · ${f(st.emQ, 1)} ลิตร/ชม. · ${f(e.app, 1)} มม./ชม.`, Z.em)
     + row('zone', '🧩', '#f4eefb', 'การแบ่งโซน & ปั๊ม', `${L.zones.length} โซน · ปั๊ม ${f(st.pumpQ)} ลบ.ม./ชม.`, Z.zn)
     + row('pipe', '📐', '#e6f1fb', 'ผังวางท่อน้ำหยด', pipeSub, Z.pp)
+    + row('bim', '📐', '#e6f1fb', 'BIM 3D X-ray & ถอดราคา BOQ', bimSub, ['ok', 'X-ray · BOQ'])
     + row('lvl', '📏', '#f6efe6', 'ระดับพื้น & ความลาด', L.elevOK ? `ต่างระดับ ${f(L.dz, 1)} ม. · ลาด ${f(L.slopeAll, 1)}%` : 'ยังไม่มีข้อมูลความสูง', Z.lv)
     + row('bom', '🧾', '#f1f3ef', 'รายการอุปกรณ์', `เทป ${f(L.tape)} ม. · ท่อ ${f(L.subLen + L.mainLen)} ม. · ${L.zones.length} วาล์ว`, ['info', 'ดูรายการ']);
   const bad = [Z.sp, Z.em, Z.zn, Z.pp, Z.lv, Z.rw].filter(x => x[0] === 'warn' || x[0] === 'bad').length;
@@ -6401,7 +6603,7 @@ function dzOpen(k) {
     subSide: S.set.subSide || 'left', mainPE: S.set.mainPE ?? null, subPE: S.set.subPE ?? null
   };
   if (k === 'pipe') DZ.pp.selectedZone = null;
-  const T = { row: ['i-compass', 'แนวร่องปลูก'], space: ['i-ruler', 'ระยะร่อง × ระยะต้น'], emit: ['i-drop', 'ระยะหัวหยด & อัตราไหล'], zone: ['i-layers', 'การแบ่งโซน & ปั๊มน้ำ'], pipe: ['i-pipe', 'ผังวางท่อน้ำหยด'], lvl: ['i-top', 'ระดับพื้น & ความลาด'], bom: ['i-list', 'รายการอุปกรณ์'] }[k];
+  const T = { row: ['i-compass', 'แนวร่องปลูก'], space: ['i-ruler', 'ระยะร่อง × ระยะต้น'], emit: ['i-drop', 'ระยะหัวหยด & อัตราไหล'], zone: ['i-layers', 'การแบ่งโซน & ปั๊มน้ำ'], pipe: ['i-pipe', 'ผังวางท่อน้ำหยด'], bim: ['i-layers', 'BIM 3D & ถอดราคา BOQ'], lvl: ['i-top', 'ระดับพื้น & ความลาด'], bom: ['i-list', 'รายการอุปกรณ์'] }[k];
   $('#dzIco').innerHTML = `<svg class="ic"><use href="#${T[0]}"/></svg>`; $('#dzTitle').textContent = T[1];
   // reuse the existing cards for orientation and levels
   ['rowCard', 'lvlCard', 'terrBox'].forEach(id => { const c = $('#' + id); if (c && c.parentElement !== $('#dzHold')) { c.classList.add('insheet'); $('#dzHold').appendChild(c); } c.style.display = 'none'; });
@@ -6612,6 +6814,9 @@ function dzRender() {
     h += `<table class="dztbl"><tr><th>รายการ</th><th>จำนวน</th></tr>${items.map(([a, b, c, d2]) => `<tr><td><b>${a}</b><br><span class="small">${b}</span></td><td class="mono">${c}${d2 ? `<br><span class="small">${d2}</span>` : ''}</td></tr>`).join('')}</table>`
       + kvb([['พื้นที่', areaThai(L.area), 'wide'], ['จำนวนร่อง', f(L.rows.length) + '<small>ร่อง</small>'], ['หัวหยด', f(L.em) + '<small>หัว</small>'], ['ต้นมัน', f(L.plants) + '<small>ต้น</small>'], ['น้ำรวม', f(L.flowAll / 1000, 1) + '<small>ลบ.ม./ชม.</small>']])
       + `<div class="small" style="margin-top:10px">จำนวนเป็นค่าประมาณจากแบบในแอป ควรเผื่อเทปและท่อ 5–10% สำหรับรอยต่อและส่วนเกิน</div>`;
+  } else if (k === 'bim') {
+    showApply = false;
+    h = renderBimBoqHTML();
   }
   if (k === 'bom') { try { h = sutBomHTML(); } catch (e) {} }
   if (k === 'row') { showApply = false; h = ''; }
@@ -6620,7 +6825,190 @@ function dzRender() {
   foot.innerHTML = showApply ? `<button class="btn" id="dzRecBtn">ใช้ค่าแนะนำ</button><button class="btn primary" id="dzApply">${k === 'pipe' ? 'ใช้ผังนี้' : 'ใช้ค่านี้'}</button>` : `<button class="btn primary" data-close>เสร็จ</button>`;
   if (k === 'zone') dzMap();
   if (k === 'pipe') { renderPipeCanvas(); renderPipeTooltip(); }
+  if (k === 'bim') bindBimBoqEvents();
 }
+function curBimBoq() {
+  return buildInteractiveBOQ({ routing: L.pipe, hydraulics: L.hyd, rows: L.rows, zones: L.zones, set: S.set, overrides: S.boq });
+}
+function renderBimBoqHTML() {
+  const boq = curBimBoq();
+  const net = L.bim || extractBimNetwork({ routing: L.pipe, hydraulics: L.hyd, rows: L.rows, zones: L.zones, pump: L.pump, set: S.set });
+  const hydOk = L.hyd && L.hyd.worstStatus === 'ok';
+  const pills = `<div class="boqPills">`
+    + `<span>✓ แปลง ${areaThai(L.area)}</span>`
+    + `<span>✓ ท่อ BIM ${net.summary.mainSegCount + net.summary.subSegCount} เส้น · ${net.summary.nodeCount} ข้อต่อ</span>`
+    + `<span class="${hydOk ? '' : 'warn'}">${hydOk ? '✓ แรงดันผ่าน' : '⚠ ตรวจแรงดัน'}</span>`
+    + `<span>✓ BOQ พร้อมใช้</span>`
+    + `</div>`;
+
+  const actionsTop = `<div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px">`
+    + `<button type="button" class="btn primary sm" id="boqOpen3d" style="flex:1">📐 เปิดดู BIM 3D X-ray เต็มจอ</button>`
+    + `<button type="button" class="btn sm" id="boqReset">↺ รีเซ็ตราคา</button>`
+    + `</div>`;
+
+  const kpis = `<div class="boqKpi">`
+    + `<div><div class="l">ค่าวัสดุรวม (เผื่อเศษแล้ว)</div><div class="v" id="boqMat">฿${f(boq.materialSumThb)}</div></div>`
+    + `<div><div class="l">ค่าแรงติดตั้งรวม</div><div class="v" id="boqLab">฿${f(boq.laborSumThb)}</div></div>`
+    + `<div><div class="l">รวมงบประมาณทั้งสิ้น</div><div class="v hi" id="boqGrand">฿${f(boq.grandTotalThb)}</div></div>`
+    + `<div><div class="l">เฉลี่ยต่อไร่ (${f(boq.rai, 2)} ไร่)</div><div class="v" id="boqRai">฿${f(boq.perRaiThb)}/ไร่</div></div>`
+    + `</div>`;
+
+  let lastCat = '';
+  const rowsHtml = boq.items.map(it => {
+    let catRow = '';
+    if (it.category !== lastCat) {
+      lastCat = it.category;
+      catRow = `<tr class="cat"><td colspan="7">${lvEsc(it.category)}</td></tr>`;
+    }
+    return catRow + `<tr data-boq-row="${it.id}" class="${it.enabled ? '' : 'off'}">`
+      + `<td><label style="display:flex;align-items:flex-start;gap:6px;cursor:pointer">`
+      + `<input type="checkbox" data-boq-on="${it.id}" ${it.enabled ? 'checked' : ''} style="margin-top:3px">`
+      + `<span><span class="nm">${lvEsc(it.name)}</span><span class="sp">${lvEsc(it.spec)}</span></span>`
+      + `</label></td>`
+      + `<td class="mono">${lvEsc(it.unit)}</td>`
+      + `<td class="mono">${f(it.netQty, it.unit === 'ไร่' ? 2 : it.netQty % 1 ? 1 : 0)}</td>`
+      + `<td><input class="boqInp" type="number" inputmode="decimal" min="0" max="100" step="1" data-boq-w="${it.id}" value="${it.wastePct}"></td>`
+      + `<td class="mono" data-boq-qw="${it.id}"><b>${f(it.orderQty, it.unit === 'ไร่' ? 2 : 0)}</b></td>`
+      + `<td><input class="boqInp pr" type="number" inputmode="decimal" min="0" step="any" data-boq-p="${it.id}" value="${it.unitPrice}"></td>`
+      + `<td class="mono" data-boq-tot="${it.id}"><b>${f(it.lineTotal)}</b></td>`
+      + `</tr>`;
+  }).join('');
+
+  const tbl = `<div class="boqWrap"><table class="boqTbl">`
+    + `<thead><tr><th>รายการ</th><th>หน่วย</th><th>สุทธิ (Q)</th><th>เศษ %</th><th>สั่งซื้อ (Qw)</th><th>ราคา/หน่วย</th><th>รวม (฿)</th></tr></thead>`
+    + `<tbody>${rowsHtml}</tbody></table></div>`
+    + `<p class="small" style="margin:8px 0 0">แตะแก้ <b>เศษ %</b> หรือ <b>ราคา/หน่วย</b> ได้ทันที ระบบคำนวณ <code>Qw = Q × (1 + W%)</code> และบันทึกอัตโนมัติ (ติ๊กออกหน้าแถวเพื่อไม่รวมรายการ เช่น ทำเองไม่คิดค่าแรง)</p>`;
+
+  const expRow = `<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px">`
+    + `<button type="button" class="btn water sm" id="boqCsv" style="flex:1">⬇ ส่งออก Excel (.csv)</button>`
+    + `<button type="button" class="btn sm" id="boqPrint" style="flex:1">🖨 พิมพ์ใบ BOQ (A4)</button>`
+    + `</div>`;
+
+  return pills + actionsTop + kpis + tbl + expRow;
+}
+function syncBoqTotalsUI() {
+  const boq = curBimBoq();
+  if ($('#boqMat')) $('#boqMat').textContent = '฿' + f(boq.materialSumThb);
+  if ($('#boqLab')) $('#boqLab').textContent = '฿' + f(boq.laborSumThb);
+  if ($('#boqGrand')) $('#boqGrand').textContent = '฿' + f(boq.grandTotalThb);
+  if ($('#boqRai')) $('#boqRai').textContent = '฿' + f(boq.perRaiThb) + '/ไร่';
+  boq.items.forEach(it => {
+    const tr = $(`tr[data-boq-row="${it.id}"]`);
+    if (tr) tr.classList.toggle('off', !it.enabled);
+    const qw = $(`[data-boq-qw="${it.id}"]`);
+    if (qw) qw.innerHTML = `<b>${f(it.orderQty, it.unit === 'ไร่' ? 2 : 0)}</b>`;
+    const tot = $(`[data-boq-tot="${it.id}"]`);
+    if (tot) tot.innerHTML = `<b>${f(it.lineTotal)}</b>`;
+  });
+  renderDZ();
+}
+function printBimBoq() {
+  const boq = curBimBoq();
+  const net = L.bim || extractBimNetwork({ routing: L.pipe, hydraulics: L.hyd, rows: L.rows, zones: L.zones, pump: L.pump, set: S.set });
+  const w = window.open('', '_blank', 'width=960,height=780');
+  if (!w) return toast('กรุณาอนุญาตหน้าต่างป๊อปอัปเพื่อพิมพ์ A4');
+  let lastCat = '';
+  const trs = boq.items.filter(it => it.enabled).map((it, idx) => {
+    let ch = '';
+    if (it.category !== lastCat) { lastCat = it.category; ch = `<tr class="cat"><td colspan="8">${lvEsc(it.category)}</td></tr>`; }
+    return ch + `<tr><td class="c">${idx + 1}</td><td><b>${lvEsc(it.name)}</b><div class="sp">${lvEsc(it.spec)}</div></td><td class="c">${lvEsc(it.unit)}</td><td class="r">${f(it.netQty, it.unit === 'ไร่' ? 2 : it.netQty % 1 ? 1 : 0)}</td><td class="r">${it.wastePct}%</td><td class="r"><b>${f(it.orderQty, it.unit === 'ไร่' ? 2 : 0)}</b></td><td class="r">${f(it.unitPrice, it.unitPrice % 1 ? 2 : 0)}</td><td class="r"><b>${f(it.lineTotal)}</b></td></tr>`;
+  }).join('');
+  w.document.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><title>ใบถอดราคา BOQ ระบบน้ำหยด — ไร่หยด</title><style>
+    body{font-family:'Prompt','IBM Plex Sans Thai',sans-serif;color:#1b261d;margin:24px;font-size:13px}
+    h1{margin:0 0 4px;font-size:20px;color:#145c32}
+    .meta{color:#4b5563;margin-bottom:14px;font-size:12.5px}
+    table{width:100%;border-collapse:collapse;margin-top:8px}
+    th,td{border:1px solid #d5dde5;padding:6px 8px}
+    th{background:#f1f5f9;font-size:12px}
+    tr.cat td{background:#e8f0fb;color:#1d4278;font-weight:700}
+    .r{text-align:right}.c{text-align:center}.sp{font-size:11px;color:#64748b}
+    .sum{margin-top:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+    .sum>div{border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;background:#f8fafc}
+    .sum small{display:block;color:#64748b;font-size:11px}.sum b{font-size:16px}
+    @media print{.noprint{display:none}}
+  </style></head><body>
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div><h1>ใบประมาณราคาและถอดปริมาณงาน (BOQ) — ระบบน้ำหยดไร่หยด</h1>
+      <div class="meta">พื้นที่ ${areaThai(L.area)} (${f(boq.rai, 2)} ไร่) · ${L.zones.length} โซน · ท่อเมน PE${net.mainDiamMm} (${net.summary.totalMainM} ม.) · ท่อรอง PE${net.subDiamMm} (${net.summary.totalSubM} ม.) · ความลาด ${f(L.slopeAll, 1)}% · วันที่ ${isoOf(Date.now())}</div></div>
+      <button class="noprint" onclick="window.print()" style="padding:8px 16px;border-radius:8px;border:0;background:#178a55;color:#fff;font:600 14px inherit;cursor:pointer">🖨 พิมพ์ / บันทึก PDF</button>
+    </div>
+    <table><thead><tr><th>#</th><th>รายการ</th><th>หน่วย</th><th>สุทธิ (Q)</th><th>เศษ %</th><th>สั่งซื้อ (Qw)</th><th>ราคา/หน่วย</th><th>รวม (บาท)</th></tr></thead><tbody>${trs}</tbody></table>
+    <div class="sum">
+      <div><small>ค่าวัสดุรวม</small><b>฿${f(boq.materialSumThb)}</b></div>
+      <div><small>ค่าแรงติดตั้งรวม</small><b>฿${f(boq.laborSumThb)}</b></div>
+      <div><small>รวมงบประมาณทั้งสิ้น</small><b style="color:#145c32">฿${f(boq.grandTotalThb)}</b></div>
+      <div><small>เฉลี่ยต่อไร่</small><b>฿${f(boq.perRaiThb)}/ไร่</b></div>
+    </div>
+  </body></html>`);
+  w.document.close();
+}
+function bindBimBoqEvents() {
+  const b = $('#dzBody'); if (!b) return;
+  b.querySelectorAll('[data-boq-w]').forEach(inp => inp.addEventListener('input', () => {
+    const id = inp.dataset.boqW;
+    if (!S.boq[id]) S.boq[id] = {};
+    S.boq[id].wastePct = inp.value === '' ? '' : parseFloat(inp.value);
+    save(); syncBoqTotalsUI();
+  }));
+  b.querySelectorAll('[data-boq-p]').forEach(inp => inp.addEventListener('input', () => {
+    const id = inp.dataset.boqP;
+    if (!S.boq[id]) S.boq[id] = {};
+    S.boq[id].unitPrice = inp.value === '' ? '' : parseFloat(inp.value);
+    save(); syncBoqTotalsUI();
+  }));
+  b.querySelectorAll('[data-boq-on]').forEach(chk => chk.addEventListener('change', () => {
+    const id = chk.dataset.boqOn;
+    if (!S.boq[id]) S.boq[id] = {};
+    S.boq[id].enabled = chk.checked;
+    save(); syncBoqTotalsUI();
+  }));
+  const o3d = $('#boqOpen3d');
+  if (o3d) o3d.addEventListener('click', () => {
+    dzClose();
+    if (S.step !== 2) go(2);
+    R.bim.on = true; R.bim.ground = 'xray';
+    applyBimView();
+    fitCamera('overview');
+    toast('เปิดโหมด BIM 3D X-ray แล้ว — แตะปุ่มด้านบนเพื่อสลับชั้นท่อ/ป้ายเลขท่อ');
+  });
+  const rst = $('#boqReset');
+  if (rst) rst.addEventListener('click', () => {
+    if (!confirm('รีเซ็ต % เผื่อเศษและราคาต่อหน่วยกลับเป็นค่ามาตรฐานทั้งหมด?')) return;
+    S.boq = {}; save(); dzRender(); renderDZ(); toast('รีเซ็ตราคา BOQ กลับเป็นค่ามาตรฐานแล้ว');
+  });
+  const csvBtn = $('#boqCsv');
+  if (csvBtn) csvBtn.addEventListener('click', () => {
+    const boq = curBimBoq();
+    const csv = formatBOQCsv(boq, { fieldName: 'แปลงไร่หยด', areaRai: boq.rai, slopePct: L.slopeAll });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `raiyod-boq-${isoOf(Date.now())}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    toast('ดาวน์โหลดไฟล์ BOQ (.csv) สำหรับ Excel แล้ว');
+  });
+  const prt = $('#boqPrint');
+  if (prt) prt.addEventListener('click', printBimBoq);
+}
+/* ---- 3D BIM toolbar listeners ---- */
+$('#tBIM').addEventListener('click', () => {
+  if (!L) return toast('วัดแปลงก่อน');
+  R.bim.on = !R.bim.on;
+  applyBimView();
+  toast(R.bim.on ? 'เปิดโหมด BIM 3D X-ray แล้ว' : 'ปิดโหมด BIM กลับมุมมองปกติ');
+});
+$('#bmLabels').addEventListener('click', () => { R.bim.labels = !R.bim.labels; applyBimView(); });
+$('#bmZones').addEventListener('click', () => { R.bim.zones = !R.bim.zones; applyBimView(); });
+$('#bmGround').addEventListener('click', () => {
+  const ord = ['xray', 'hide', 'solid'];
+  R.bim.ground = ord[(ord.indexOf(R.bim.ground) + 1) % ord.length];
+  applyBimView();
+});
+$('#bmPipesOnly').addEventListener('click', () => { R.bim.pipesOnly = !R.bim.pipesOnly; applyBimView(); });
+$('#bmLift').addEventListener('click', () => { R.bim.lift = !R.bim.lift; applyBimView(); });
+$('#bmBOQ').addEventListener('click', () => { if (L) dzOpen('bim'); });
+$('#bmClose').addEventListener('click', () => { R.bim.on = false; applyBimView(); });
 function svgSpacing(r, p) {
   const W = 320, cx = [70, 160, 250], sc = 90 / Math.max(r, 0.8);
   const ridges = cx.map((x, i) => { const xx = 160 + (x - 160) * r * sc / 90; return `<path d="M${xx - 32} 92 Q${xx} 58 ${xx + 32} 92 Z" fill="#c9a67a"/><circle cx="${xx}" cy="${62}" r="4" fill="#1b1f22"/><path d="M${xx} 60 l0 -30" stroke="#3f8a3a" stroke-width="3"/><circle cx="${xx - 8}" cy="30" r="9" fill="#5aa04a"/><circle cx="${xx + 8}" cy="26" r="9" fill="#4b9440"/>`; }).join('');
